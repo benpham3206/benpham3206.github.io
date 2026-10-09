@@ -1,0 +1,115 @@
+import "./style.css";
+import { createWorld } from "./bg/scene.js";
+import { createDew } from "./mascot/dew.js";
+import { initLiquidGlass } from "./ui/liquid.js";
+import { initClock, initReveal, initSheenAndTilt, initDock, initNav, createBubble, spawnZ } from "./ui/ui.js";
+import { initKeyboard } from "./widgets/keyboard.js";
+import { initStems } from "./widgets/stems.js";
+import { initTouchbar, initBeach, initTerm, initScanner } from "./widgets/tiles.js";
+import { initCoral } from "./widgets/coral.js";
+
+// The palette follows the visitor's local time of day; ?at=HH overrides it.
+const PALETTES = {
+  night: { a: "#ff5a3c", b: "#5b3dff", c: "#1fa8ff" },
+  dawn: { a: "#ff9466", b: "#ff4f9a", c: "#4fc2ff" },
+  day: { a: "#ff7a59", b: "#7a5cff", c: "#22d3c5" },
+  dusk: { a: "#ff6a2e", b: "#b03dff", c: "#2f6bff" },
+};
+const params = new URLSearchParams(location.search);
+const hour = params.has("at") ? parseFloat(params.get("at")) : new Date().getHours();
+const palette = hour < 5 || hour >= 21 ? PALETTES.night : hour < 9 ? PALETTES.dawn : hour < 17 ? PALETTES.day : PALETTES.dusk;
+
+const world = createWorld(document.getElementById("bg"), palette);
+
+let bubble;
+const dew = createDew(world, {
+  onSay: (text, ms) => bubble?.say(text, ms),
+  onPulse: (v) => world.pulse(v),
+  onZ: spawnZ,
+  onPhase: (frosted) => document.getElementById("frost")?.classList.toggle("active", frosted),
+});
+bubble = createBubble(() => dew.bubbleAnchor());
+if (import.meta.env.DEV) window.__dew = dew;
+
+initLiquidGlass();
+initClock();
+initReveal();
+initSheenAndTilt();
+initDock();
+initNav();
+initKeyboard({ onKey: () => dew.nudge(0.1) });
+const stems = initStems();
+const touchbar = initTouchbar();
+const beach = initBeach();
+const term = initTerm();
+const scanner = initScanner();
+const coral = initCoral();
+
+// dock actions
+document.getElementById("summon").addEventListener("click", () => dew.summon());
+document.getElementById("frost").addEventListener("click", () => dew.togglePhase());
+let party = false;
+function setParty(on) {
+  party = on;
+  document.body.classList.toggle("party", on);
+  document.getElementById("party").classList.toggle("active", on);
+  world.setParty(on);
+  dew.setParty(on);
+}
+document.getElementById("party").addEventListener("click", () => setParty(!party));
+
+// konami code
+const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "KeyB", "KeyA"];
+let kIdx = 0;
+window.addEventListener("keydown", (e) => {
+  kIdx = e.code === KONAMI[kIdx] ? kIdx + 1 : e.code === KONAMI[0] ? 1 : 0;
+  if (kIdx === KONAMI.length) { kIdx = 0; setParty(!party); }
+});
+
+// Dew comments on each section the first time it scrolls into view
+const LINES = {
+  work: "these are ben's builds. poke them, they're alive",
+  chasm: "that's chasm! type on your keyboard",
+  stems: "press play, then solo the bass",
+  pacman: "hover the dark to scan the maze",
+  lab: "3n+1. everything goes home to 1… probably",
+  about: "ben made me, too",
+  footer: "type h-i and i'll wave",
+};
+const seen = new Set();
+const sayIO = new IntersectionObserver(
+  (entries) => {
+    for (const e of entries) {
+      const key = e.target.dataset.say;
+      if (!e.isIntersecting || seen.has(key) || !LINES[key]) continue;
+      seen.add(key);
+      setTimeout(() => dew.say(LINES[key], 2600), 500);
+    }
+  },
+  { threshold: 0.45 }
+);
+document.querySelectorAll("[data-say]").forEach((el) => sayIO.observe(el));
+
+// one loop for everything
+let last = performance.now();
+let reported = false;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const t = now / 1000;
+  try {
+    world.update(t, dt, (tt, ddt) => dew.update(tt, ddt));
+    bubble.update();
+    stems?.draw(t);
+    touchbar(t);
+    beach(t);
+    term(t);
+    scanner(t);
+    coral(t, dt);
+  } catch (err) {
+    // keep animating; report the first failure only
+    if (!reported) { reported = true; console.error(err); window.__frameError = String(err?.stack || err); }
+  }
+}
+requestAnimationFrame(frame);

@@ -1,0 +1,44 @@
+# benpham-site
+
+Ben Pham's personal site: a three.js world behind liquid-glass UI, with Dew, a glass orb mascot you can play with.
+
+## Deploy
+
+Pushes to `main` build and publish to GitHub Pages via `.github/workflows/pages.yml`. Open items (blog, domain name) are in [TODO.md](TODO.md).
+
+## Run
+
+```
+npm install
+npm run dev      # http://localhost:5174
+npm run build    # static site in dist/
+```
+
+Add `?at=HH` to preview the palette for another hour of the day (night, dawn, day, dusk).
+
+## Dew
+
+| Do this | Dew does |
+| --- | --- |
+| move the cursor | eyes and face follow it |
+| hover | jiggles, happy eyes, blushes |
+| click | ripple from where you clicked, hop, sparkles |
+| drag and let go | flies, bounces off the edges; a hard throw splashes it into droplets that flow back together |
+| double-click (or ❄ in the dock) | toggles liquid ↔ frosted; frost spreads from the spot you clicked |
+| leave it alone for 25 s | frosts over and falls asleep |
+| type `hi` | says hi back |
+| type anywhere | small ripples |
+| scroll past the hero | floats down to a corner of the page |
+| 🎉 in the dock, or the Konami code | party mode |
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/bg/scene.js` | the WebGL world: aurora backdrop, floating glass keycaps and gems, bloom, lens pass |
+| `src/bg/aurora.frag.glsl` | domain-warped aurora with ribbons, caustics and a cursor light |
+| `src/bg/lens.frag.glsl` | chromatic aberration, vignette, film grain |
+| `src/mascot/dew.js` | Dew: displaced glass sphere (ripples, frost mask), face, droplets, sparkles, behavior |
+| `src/ui/liquid.js` | per-element SVG displacement maps for liquid-glass refraction (Chromium; others get frosted CSS) |
+| `src/ui/ui.js` | clock, reveal, sheen and tilt, dock magnification, nav, speech bubble |
+| `src/widgets/` | chasm keyboard, live-stems synth, Touch Bar buddies, tides beach, Agent-37 log, LIDAR PAC-MAN, 3n + 1 coral |
