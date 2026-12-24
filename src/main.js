@@ -7,6 +7,7 @@ import { initKeyboard } from "./widgets/keyboard.js";
 import { initStems } from "./widgets/stems.js";
 import { initTouchbar, initBeach, initTerm, initScanner } from "./widgets/tiles.js";
 import { initCoral } from "./widgets/coral.js";
+import { initPseudo } from "./pseudo/pseudo.js";
 
 // The palette follows the visitor's local time of day; ?at=HH overrides it.
 const PALETTES = {
@@ -22,11 +23,15 @@ const palette = hour < 5 || hour >= 21 ? PALETTES.night : hour < 9 ? PALETTES.da
 const world = createWorld(document.getElementById("bg"), palette);
 
 let bubble;
+let frosted = false;
 const dew = createDew(world, {
   onSay: (text, ms) => bubble?.say(text, ms),
   onPulse: (v) => world.pulse(v),
   onZ: spawnZ,
-  onPhase: (frosted) => document.getElementById("frost")?.classList.toggle("active", frosted),
+  onPhase: (on) => {
+    frosted = on;
+    document.getElementById("frost")?.classList.toggle("active", on);
+  },
 });
 bubble = createBubble(() => dew.bubbleAnchor());
 if (import.meta.env.DEV) window.__dew = dew;
@@ -45,9 +50,6 @@ const term = initTerm();
 const scanner = initScanner();
 const coral = initCoral();
 
-// dock actions
-document.getElementById("summon").addEventListener("click", () => dew.summon());
-document.getElementById("frost").addEventListener("click", () => dew.togglePhase());
 let party = false;
 function setParty(on) {
   party = on;
@@ -56,7 +58,19 @@ function setParty(on) {
   world.setParty(on);
   dew.setParty(on);
 }
-document.getElementById("party").addEventListener("click", () => setParty(!party));
+
+// What the dock and the menu can do. src/pseudo/site.txt says which button does what, in plain words.
+initPseudo({
+  go: (id) => document.getElementById(id).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }),
+  open: (address) => window.open(address, "_blank", "noopener"),
+  call: () => dew.summon(),
+  boop: () => dew.nudge(1.2),
+  say: (words, ms = 2600) => dew.say(words, ms),
+  frost: (on) => { if (on !== frosted) dew.togglePhase(); },
+  isFrosted: () => frosted,
+  party: (on) => { if (on !== party) setParty(on); },
+  isParty: () => party,
+});
 
 // konami code
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "KeyB", "KeyA"];

@@ -31,6 +31,12 @@ Add `?at=HH` to preview the palette for another hour of the day (night, dawn, da
 | scroll past the hero | floats down to a corner of the page |
 | 🎉 in the dock, or the Konami code | party mode |
 
+## Pseudocode
+
+The last button in the dock opens the sentence behind each dock button and menu link. Change one, and the button does what it now says. A step the site cannot do shows as "Not built yet". Changes last until the page is reloaded.
+
+The sentences are in `src/pseudo/site.txt`. `src/pseudo/words.js` holds the words the site knows. A sentence can only pick from that list, so nothing a visitor types runs as code. The menu links and the outside links stay plain links until someone changes their sentence.
+
 ## Layout
 
 | Path | What |
@@ -41,4 +47,5 @@ Add `?at=HH` to preview the palette for another hour of the day (night, dawn, da
 | `src/mascot/dew.js` | Dew: displaced glass sphere (ripples, frost mask), face, droplets, sparkles, behavior |
 | `src/ui/liquid.js` | per-element SVG displacement maps for liquid-glass refraction (Chromium; others get frosted CSS) |
 | `src/ui/ui.js` | clock, reveal, sheen and tilt, dock magnification, nav, speech bubble |
+| `src/pseudo/` | what each button does, in plain sentences, and the reader that runs them |
 | `src/widgets/` | chasm keyboard, live-stems synth, Touch Bar buddies, tides beach, Agent-37 log, LIDAR PAC-MAN, 3n + 1 coral |

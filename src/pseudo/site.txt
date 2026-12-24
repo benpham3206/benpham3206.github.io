@@ -1,0 +1,16 @@
+# What each button does, in plain words. Change a sentence and the button changes.
+# src/pseudo/words.js holds the words it knows.
+
+Party mode: Start the party, or stop it if it's on.
+Liquid / Frosted: Freeze Dew, or melt it if it's frozen.
+Summon Dew: Call Dew over.
+
+Work: Go to Work.
+Keyboard: Go to the keyboard.
+Lab: Go to the Lab.
+About: Go to About.
+
+Home: Go to the top.
+GitHub: Open GitHub.
+X: Open X.
+Tides: Open Tides.
