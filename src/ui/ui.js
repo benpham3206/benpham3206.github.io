@@ -21,7 +21,7 @@ export function initReveal() {
     (entries) => {
       for (const e of entries) {
         if (!e.isIntersecting) continue;
-        e.target.classList.add("in");
+        e.target.classList.remove("wait");
         io.unobserve(e.target);
       }
     },
@@ -33,6 +33,9 @@ export function initReveal() {
     const i = groups.get(parent) || 0;
     groups.set(parent, i + 1);
     el.style.setProperty("--d", `${Math.min(i, 8) * 0.08}s`);
+    // What a visitor may already be reading stays where it is.
+    if (el.getBoundingClientRect().top < innerHeight) continue;
+    el.classList.add("wait");
     io.observe(el);
   }
 }

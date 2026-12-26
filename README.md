@@ -31,6 +31,10 @@ Add `?at=HH` to preview the palette for another hour of the day (night, dawn, da
 | scroll past the hero | floats down to a corner of the page |
 | 🎉 in the dock, or the Konami code | party mode |
 
+## Opening
+
+The words show with the style sheet alone. The 3D world and Dew load after the page is drawn, and a press on one of Dew's buttons before then is kept. Without WebGL, or when a file does not arrive, the page keeps a painted sky and Dew's buttons say why nothing moves. The fonts load beside the page and never hold it back.
+
 ## Pseudocode
 
 The last button in the dock opens the sentence behind each dock button and menu link. Change one, and the button does what it now says. A step the site cannot do shows as "Not built yet". Changes last until the page is reloaded.

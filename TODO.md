@@ -13,5 +13,5 @@
 
 ## Polish
 - [ ] Add an Open Graph image (a still of Dew) and a real favicon set.
-- [ ] Code-split the bundle (three.js is ~620 kB minified).
+- [x] Code-split the bundle: three.js (~550 kB minified) loads after the page is drawn.
 - [ ] Safari/Firefox pass: liquid-glass refraction is Chromium-only and falls back to frosted CSS elsewhere.

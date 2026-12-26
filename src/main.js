@@ -1,6 +1,4 @@
 import "./style.css";
-import { createWorld } from "./bg/scene.js";
-import { createDew } from "./mascot/dew.js";
 import { initLiquidGlass } from "./ui/liquid.js";
 import { initClock, initReveal, initSheenAndTilt, initDock, initNav, createBubble, spawnZ } from "./ui/ui.js";
 import { initKeyboard } from "./widgets/keyboard.js";
@@ -20,21 +18,13 @@ const params = new URLSearchParams(location.search);
 const hour = params.has("at") ? parseFloat(params.get("at")) : new Date().getHours();
 const palette = hour < 5 || hour >= 21 ? PALETTES.night : hour < 9 ? PALETTES.dawn : hour < 17 ? PALETTES.day : PALETTES.dusk;
 
-const world = createWorld(document.getElementById("bg"), palette);
-
-let bubble;
+// The page works before Dew is here. What needs Dew waits in `soon`, so an early press is kept.
+let world, dew;
 let frosted = false;
-const dew = createDew(world, {
-  onSay: (text, ms) => bubble?.say(text, ms),
-  onPulse: (v) => world.pulse(v),
-  onZ: spawnZ,
-  onPhase: (on) => {
-    frosted = on;
-    document.getElementById("frost")?.classList.toggle("active", on);
-  },
-});
-bubble = createBubble(() => dew.bubbleAnchor());
-if (import.meta.env.DEV) window.__dew = dew;
+let soon = [];
+const withDew = (act) => { if (dew) act(); else soon?.push(act); };
+const centre = () => ({ x: innerWidth / 2, y: innerHeight * 0.6, visible: true });
+const bubble = createBubble(() => dew?.bubbleAnchor() ?? centre());
 
 initLiquidGlass();
 initClock();
@@ -42,7 +32,7 @@ initReveal();
 initSheenAndTilt();
 initDock();
 initNav();
-initKeyboard({ onKey: () => dew.nudge(0.1) });
+initKeyboard({ onKey: () => dew?.nudge(0.1) });
 const stems = initStems();
 const touchbar = initTouchbar();
 const beach = initBeach();
@@ -55,18 +45,17 @@ function setParty(on) {
   party = on;
   document.body.classList.toggle("party", on);
   document.getElementById("party").classList.toggle("active", on);
-  world.setParty(on);
-  dew.setParty(on);
+  withDew(() => { world.setParty(on); dew.setParty(on); });
 }
 
 // What the dock and the menu can do. src/pseudo/site.txt says which button does what, in plain words.
 initPseudo({
   go: (id) => document.getElementById(id).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }),
   open: (address) => window.open(address, "_blank", "noopener"),
-  call: () => dew.summon(),
-  boop: () => dew.nudge(1.2),
-  say: (words, ms = 2600) => dew.say(words, ms),
-  frost: (on) => { if (on !== frosted) dew.togglePhase(); },
+  call: () => withDew(() => dew.summon()),
+  boop: () => withDew(() => dew.nudge(1.2)),
+  say: (words, ms = 2600) => (dew ?? bubble).say(words, ms),
+  frost: (on) => withDew(() => { if (on !== frosted) dew.togglePhase(); }),
   isFrosted: () => frosted,
   party: (on) => { if (on !== party) setParty(on); },
   isParty: () => party,
@@ -97,7 +86,7 @@ const sayIO = new IntersectionObserver(
       const key = e.target.dataset.say;
       if (!e.isIntersecting || seen.has(key) || !LINES[key]) continue;
       seen.add(key);
-      setTimeout(() => dew.say(LINES[key], 2600), 500);
+      setTimeout(() => dew?.say(LINES[key], 2600), 500);
     }
   },
   { threshold: 0.45 }
@@ -113,7 +102,6 @@ function frame(now) {
   last = now;
   const t = now / 1000;
   try {
-    world.update(t, dt, (tt, ddt) => dew.update(tt, ddt));
     bubble.update();
     stems?.draw(t);
     touchbar(t);
@@ -121,9 +109,40 @@ function frame(now) {
     term(t);
     scanner(t);
     coral(t, dt);
+    if (dew) world.update(t, dt, (tt, ddt) => dew.update(tt, ddt));
   } catch (err) {
     // keep animating; report the first failure only
     if (!reported) { reported = true; console.error(err); window.__frameError = String(err?.stack || err); }
   }
 }
 requestAnimationFrame(frame);
+
+// Brings the 3D world after the page has been drawn, because it is by far the largest part of the site.
+async function wakeDew() {
+  try {
+    const [{ createWorld }, { createDew }] = await Promise.all([import("./bg/scene.js"), import("./mascot/dew.js")]);
+    world = createWorld(document.getElementById("bg"), palette);
+    dew = createDew(world, {
+      onSay: (text, ms) => bubble.say(text, ms),
+      onPulse: (v) => world.pulse(v),
+      onZ: spawnZ,
+      onPhase: (on) => {
+        frosted = on;
+        document.getElementById("frost")?.classList.toggle("active", on);
+      },
+    });
+    if (import.meta.env.DEV) window.__dew = dew;
+    document.documentElement.classList.add("has-world");
+    const kept = soon;
+    soon = null;
+    kept.forEach((act) => act());
+  } catch (err) {
+    // No WebGL, or the file did not arrive: the page stays whole, and a press on one of Dew's buttons says why nothing moves.
+    console.warn("Dew could not start.", err);
+    document.documentElement.classList.add("no-world");
+    const sorry = () => bubble.say("dew needs 3D, and this browser can't show it right now", 3200);
+    if (soon.length) sorry();
+    soon = { push: sorry };
+  }
+}
+requestAnimationFrame(() => setTimeout(wakeDew));
