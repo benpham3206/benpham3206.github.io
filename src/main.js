@@ -155,7 +155,7 @@ async function wakeDew() {
     await world.nextTask();
     const ms = await world.warmUp((t, dt) => made.update(t, dt));
     // Even the lightest pictures would come too late to touch, so the painted sky is the better page.
-    if (!full && ms * STEPS.at(-1).cost > 100) throw new Error(`one picture takes ${Math.round(ms)} ms`);
+    if (!full && ms > 250) throw new Error(`one picture takes ${Math.round(ms)} ms`);
     const first = full ? 0 : stepFor(ms);
     setStep(STEPS[first]);
     pace = createPace({ first, hold: full, onStep: setStep });

@@ -417,6 +417,8 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
     if (world.calm) {
       S.form = 1;
       setState("idle");
+      S.greeted = true;
+      say("hi, i'm dew. boop me!", 3200);
       return;
     }
     for (let i = 0; i < DROPS; i++) {
