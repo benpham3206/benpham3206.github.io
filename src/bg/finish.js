@@ -30,6 +30,7 @@ export function createFinish(renderer) {
 
   return {
     lens,
+    materials: [bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial],
     bloom,
     // `glow` stays the same size on the screen however sharp the scene is drawn, so the light looks the same.
     setSize(viewW, viewH, glow) {
@@ -37,7 +38,6 @@ export function createFinish(renderer) {
       lens.uniforms.uRes.value.set(viewW, viewH);
     },
     render(scene) {
-      const { X, Y } = { X: UnrealBloomPass.BlurDirectionX, Y: UnrealBloomPass.BlurDirectionY };
       bloom.highPassUniforms.tDiffuse.value = scene.texture;
       pass(bloom.materialHighPassFilter, bloom.renderTargetBright);
       let from = bloom.renderTargetBright;
@@ -46,10 +46,10 @@ export function createFinish(renderer) {
         const across = bloom.renderTargetsHorizontal[i];
         const down = bloom.renderTargetsVertical[i];
         blur.uniforms.colorTexture.value = from.texture;
-        blur.uniforms.direction.value = X;
+        blur.uniforms.direction.value = UnrealBloomPass.BlurDirectionX;
         pass(blur, across);
         blur.uniforms.colorTexture.value = across.texture;
-        blur.uniforms.direction.value = Y;
+        blur.uniforms.direction.value = UnrealBloomPass.BlurDirectionY;
         pass(blur, down);
         from = down;
       }

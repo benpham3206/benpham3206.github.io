@@ -124,6 +124,11 @@ main { position: relative; z-index: 2; }
   -webkit-backdrop-filter: var(--liquid-filter) blur(6px) saturate(180%) brightness(1.06);
   backdrop-filter: var(--liquid-filter) blur(6px) saturate(180%) brightness(1.06);
 }
+/* bending the backdrop costs too much where pictures take long, so those devices get the glass that Safari shows */
+.light-glass .liquid.refract {
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
 .glass > *, .liquid > * { position: relative; z-index: 3; }
 
 /* ---------------------------------------------------------------- menubar */

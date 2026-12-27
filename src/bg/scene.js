@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { createFinish } from "./finish.js";
+import { STEPS } from "../pace.js";
 import auroraFrag from "./aurora.frag.glsl?raw";
 
 const FOV = 35;
@@ -144,19 +145,24 @@ export function createWorld(canvas, palette) {
 
   // Setting a size empties the canvas, so it only happens at the start of a picture, never after one.
   let stale = true;
+  let step = STEPS[0];
   function resize() {
     stale = false;
     // The box of the canvas, not the window: a phone's address bar changes the window on every scroll and the box never.
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
-    const sharp = Math.min(window.devicePixelRatio, 1.5);
+    const sharp = Math.min(window.devicePixelRatio, step.sharp);
     const bufferW = Math.round(w * sharp);
     const bufferH = Math.round(h * sharp);
-    if (w === viewW && h === viewH && bufferW === drawn.width && bufferH === drawn.height) return;
+    if (w === viewW && h === viewH && bufferW === drawn.width && bufferH === drawn.height && step.edges === drawn.samples) return;
     viewW = w;
     viewH = h;
     renderer.setSize(bufferW, bufferH, false);
+    if (step.edges !== drawn.samples) drawn.dispose();
+    drawn.samples = step.edges;
     drawn.setSize(bufferW, bufferH);
+    // What the glass bends is only the soft sky and a few sparkles, so it reads a picture of the sky's size.
+    renderer.transmissionResolutionScale = Math.min(1, viewW / 2 / bufferW);
     sky.setSize(Math.ceil(viewW / 2), Math.ceil(viewH / 2));
     finish.setSize(viewW, viewH, Math.min(window.devicePixelRatio, 1.5));
     camera.aspect = viewW / viewH;
@@ -182,8 +188,14 @@ export function createWorld(canvas, palette) {
     }
   }
 
-  function update(t, dt, beforeRender) {
+  // For a visitor who asked for less motion the world stands still, and only what they do moves it.
+  const less = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function update(now, dt, beforeRender) {
     if (stale) resize();
+    const calm = less.matches;
+    const t = calm ? 0 : now;
+    if (calm) mouse.set(0.5, 0.5);
     mouseSmooth.lerp(mouse, 1 - Math.pow(0.001, dt));
     party += (partyTarget - party) * (1 - Math.pow(0.02, dt));
     boop *= Math.pow(0.08, dt);
@@ -206,7 +218,7 @@ export function createWorld(canvas, palette) {
         it.base.y + bob + pageY + (mouseSmooth.y - 0.5) * (it.base.z + 3) * 0.08,
         it.base.z
       );
-      const k = 1 + party * 3;
+      const k = calm ? 0 : 1 + party * 3;
       m.rotation.x += it.spin.x * dt * k;
       m.rotation.y += it.spin.y * dt * k;
       m.rotation.z += it.spin.z * dt * k;
@@ -224,7 +236,7 @@ export function createWorld(canvas, palette) {
     finish.bloom.strength = 0.55 + boop * 0.6 + party * 0.4;
 
     camera.updateMatrixWorld();
-    beforeRender?.(t, dt);
+    beforeRender?.(now, dt);
     renderer.setRenderTarget(sky);
     skyPainter.render(renderer);
     renderer.setRenderTarget(drawn);
@@ -250,13 +262,38 @@ export function createWorld(canvas, palette) {
   // world units per CSS px at depth zPlane
   const worldPerPx = (zPlane = 0) => (worldH * (CAM_Z - zPlane)) / CAM_Z / viewH;
 
+  // Prepares every shader without holding up the page, then draws a few pictures nobody sees yet and times the quickest.
+  async function warmUp(beforeRender) {
+    resize();
+    const passes = new THREE.Scene();
+    for (const m of [skyPainter.material, ...finish.materials]) passes.add(new THREE.Mesh(aurora.geometry, m));
+    renderer.setRenderTarget(drawn);
+    await Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(passes, camera)]);
+    const gl = renderer.getContext();
+    let quickest = Infinity;
+    for (let i = 0; i < 4; i++) {
+      const start = performance.now();
+      update(start / 1000, 1 / 60, beforeRender);
+      const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      while (gl.clientWaitSync(done, 0, 0) === gl.TIMEOUT_EXPIRED && performance.now() - start < 400) await nextTask();
+      gl.deleteSync(done);
+      quickest = Math.min(quickest, performance.now() - start);
+    }
+    return quickest;
+  }
+
   return {
+    warmUp,
+    // How finely to draw, from pace.js. It takes effect at the start of the next picture.
+    setStep: (s) => { step = s; stale = true; },
     scene,
     camera,
     renderer,
     glass,
     screenToWorld,
     worldPerPx,
+    get calm() { return less.matches; },
     get viewW() { return viewW; },
     get viewH() { return viewH; },
     update,
@@ -264,6 +301,13 @@ export function createWorld(canvas, palette) {
     setParty: (on) => (partyTarget = on ? 1 : 0),
   };
 }
+
+// Gives the page a turn, without the 4 ms that a timer waits.
+const nextTask = () => new Promise((go) => {
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => { port1.close(); go(); };
+  port2.postMessage(0);
+});
 
 // A keycap: rounded box, tapered toward the top, with a shallow cylindrical dish.
 function makeKeycapGeometry() {

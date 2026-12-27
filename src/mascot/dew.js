@@ -89,7 +89,7 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
   const outer = new THREE.Group();
   outer.matrixAutoUpdate = false;
   scene.add(outer);
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 120), orbMat);
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 88), orbMat);
   outer.add(orb);
 
   // face: rotates to look at the cursor; lives inside the glass
@@ -141,7 +141,7 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
 
   // ------------------------------------------------------------------ halo ring behind Dew in the hero
   const haloMat = world.glass({ roughness: 0.06, iridescence: 0.6, thickness: 0.8 });
-  const halo = new THREE.Mesh(new THREE.TorusGeometry(1, 0.075, 48, 200), haloMat);
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(1, 0.075, 24, 144), haloMat);
   scene.add(halo);
 
   // ------------------------------------------------------------------ droplets
@@ -149,7 +149,7 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
     color: 0xffffff, roughness: 0.04, transmission: 1, thickness: 0.3, ior: 1.33, dispersion: 4,
     clearcoat: 1, iridescence: 0.5, iridescenceIOR: 1.25, envMapIntensity: 1.5,
   });
-  const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 40, 28), dropMat, DROPS);
+  const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 28, 18), dropMat, DROPS);
   drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   drops.frustumCulled = false;
   scene.add(drops);
@@ -244,7 +244,8 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
       // sit in the page gutter so the content cards don't cover Dew
       const gutter = (W - Math.min(1120, W - 48)) / 2;
       S.Rtarget = narrow ? 30 : Math.max(26, Math.min(46, gutter / 2 - 8));
-      S.home.set(narrow ? W - 44 : W - Math.max(gutter / 2, S.Rtarget + 10), H - (narrow ? 130 : 110));
+      // the window, not the world: a phone's address bar covers the lower edge of the world
+      S.home.set(narrow ? W - 44 : W - Math.max(gutter / 2, S.Rtarget + 10), window.innerHeight - (narrow ? 130 : 110));
     }
     return stage;
   }
@@ -413,6 +414,11 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
     computeHome();
     S.pos.copy(S.home);
     S.R = S.Rtarget;
+    if (world.calm) {
+      S.form = 1;
+      setState("idle");
+      return;
+    }
     for (let i = 0; i < DROPS; i++) {
       const d = drop[i];
       const a = Math.random() * Math.PI * 2;
@@ -437,8 +443,9 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
   const one = new THREE.Vector3(1, 1, 1);
   const moodCol = new THREE.Color();
 
-  function update(t, dt) {
+  function update(now, dt) {
     dt = Math.min(dt, 1 / 30);
+    const t = world.calm ? 0 : now; // idle swaying stands still for a visitor who asked for less motion
     S.stateT += dt;
     const stage = computeHome();
     S.R += (S.Rtarget - S.R) * (1 - Math.pow(0.02, dt));
@@ -652,8 +659,9 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
     caustic.scale.set(S.R * wpp * 0.9 * (0.4 + near * 0.6), S.R * wpp * 0.16, 1);
     caustic.material.opacity = near * S.form * (0.55 + 0.45 * (1 - S.frost));
 
-    // droplets
-    for (let i = 0; i < DROPS; i++) {
+    // droplets, left out while Dew is whole: they are glass, so they cost as much as Dew itself
+    drops.visible = drop.some((d) => d.alive);
+    if (drops.visible) for (let i = 0; i < DROPS; i++) {
       const d = drop[i];
       if (d.alive) {
         const p = world.screenToWorld(d.p.x, d.p.y, 0, tmpV);
@@ -669,7 +677,8 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
     dropMat.roughness = 0.04 + S.frost * 0.4;
 
     // sparkles
-    for (let i = 0; i < SPARK; i++) {
+    sparks.visible = spark.some((s) => s.life > 0);
+    if (sparks.visible) for (let i = 0; i < SPARK; i++) {
       const s = spark[i];
       if (s.life > 0) {
         s.life -= dt;
@@ -686,7 +695,7 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
     }
     sparks.instanceMatrix.needsUpdate = true;
 
-    if (S.state === "sleep" && Math.floor(t * 0.8) !== Math.floor((t - dt) * 0.8)) onZ?.(S.pos.x + S.R * 0.6, S.pos.y - S.R * 0.9, S.R);
+    if (S.state === "sleep" && Math.floor(now * 0.8) !== Math.floor((now - dt) * 0.8)) onZ?.(S.pos.x + S.R * 0.6, S.pos.y - S.R * 0.9, S.R);
     if (S.party && S.state === "idle" && Math.random() < dt * 1.2) { S.squashV = -10; burst(6); impulse(new THREE.Vector3(Math.random() - 0.5, 1, 0.5).normalize(), 0.7); }
   }
 

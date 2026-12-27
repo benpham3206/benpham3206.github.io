@@ -1,4 +1,5 @@
 import "./style.css";
+import { createPace, stepFor, STEPS } from "./pace.js";
 import { initLiquidGlass } from "./ui/liquid.js";
 import { initClock, initReveal, initSheenAndTilt, initDock, initNav, createBubble, spawnZ } from "./ui/ui.js";
 import { initKeyboard } from "./widgets/keyboard.js";
@@ -95,11 +96,31 @@ const sayIO = new IntersectionObserver(
 );
 document.querySelectorAll("[data-say]").forEach((el) => sayIO.observe(el));
 
+// `?look=full` always draws the finest pictures, however long they take.
+const full = params.get("look") === "full";
+let pace = { due: () => true, rest() {} };
+function setStep(step) {
+  world.setStep(step);
+  document.documentElement.classList.toggle("light-glass", step.even);
+}
+// Time away from the page and a new size say nothing about how fast it is. A phone's address bar is not a new size.
+const bg = document.getElementById("bg");
+let box = "";
+const forget = () => pace.rest(performance.now());
+document.addEventListener("visibilitychange", forget);
+window.addEventListener("pageshow", forget);
+window.addEventListener("resize", () => {
+  const now = `${bg.clientWidth}x${bg.clientHeight}`;
+  if (now !== box) forget();
+  box = now;
+});
+
 // one loop for everything
 let last = performance.now();
 let reported = false;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!pace.due(now)) return;
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   const t = now / 1000;
@@ -118,8 +139,8 @@ requestAnimationFrame(frame);
 async function wakeDew() {
   try {
     const [{ createWorld }, { createDew }] = await Promise.all([import("./bg/scene.js"), import("./mascot/dew.js")]);
-    world = createWorld(document.getElementById("bg"), palette);
-    dew = createDew(world, {
+    world = createWorld(bg, palette);
+    const made = createDew(world, {
       onSay: (text, ms) => bubble.say(text, ms),
       onPulse: (v) => world.pulse(v),
       onZ: spawnZ,
@@ -128,6 +149,14 @@ async function wakeDew() {
         document.getElementById("frost")?.classList.toggle("active", on);
       },
     });
+    const ms = await world.warmUp((t, dt) => made.update(t, dt));
+    // Even the lightest pictures would come too late to touch, so the painted sky is the better page.
+    if (!full && ms * STEPS.at(-1).cost > 100) throw new Error(`one picture takes ${Math.round(ms)} ms`);
+    const first = full ? 0 : stepFor(ms);
+    setStep(STEPS[first]);
+    pace = createPace({ first, hold: full, onStep: setStep });
+    pace.rest(performance.now());
+    dew = made;
     if (import.meta.env.DEV) window.__dew = dew;
     document.documentElement.classList.add("has-world");
     const kept = soon;
