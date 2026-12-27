@@ -266,7 +266,7 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
 
   // ------------------------------------------------------------------ input
   const overDew = (x, y) => S.form > 0.6 && Math.hypot(x - S.pos.x, y - S.pos.y) < S.R * 1.05;
-  const blockedByUI = (el) => el?.closest?.("a, button, input, .menubar, .dock, .kb, canvas.scanner, canvas.touchbar, .stems, form");
+  const blockedByUI = (el) => el?.closest?.("a, button, input, .menubar, .dock, canvas.touchbar, .stems, form");
   let pending = false;
   let downPos = new THREE.Vector2();
   let lastClick = 0;
@@ -737,8 +737,8 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
       if (on) { burst(50); S.squashV = -12; if (!calm.matches) S.spin = Math.PI * 4; say("PARTY MODE 🎉", 1800); wake(); }
       else say("ok, back to work.", 1400);
     },
-    nudge(amp = 0.15) {
-      if (S.form > 0.9 && !(calm.matches && amp < 1)) impulse(new THREE.Vector3(Math.random() - 0.5, 0.6, 0.6).normalize(), amp);
+    nudge(amp) {
+      if (S.form > 0.9) impulse(new THREE.Vector3(Math.random() - 0.5, 0.6, 0.6).normalize(), amp);
     },
     say,
   };

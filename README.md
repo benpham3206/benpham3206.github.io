@@ -74,4 +74,4 @@ The sentences are in `src/pseudo/site.txt`. `src/pseudo/words.js` holds the word
 | `src/ui/liquid.js` | per-element SVG displacement maps for liquid-glass refraction (Chromium; others get frosted CSS) |
 | `src/ui/ui.js` | clock, reveal, sheen and tilt, dock magnification, nav, speech bubble |
 | `src/pseudo/` | what each button does, in plain sentences, and the reader that runs them |
-| `src/widgets/` | chasm keyboard, live-stems synth, Touch Bar buddies, tides beach, Agent-37 log, LIDAR PAC-MAN, 3n + 1 coral |
+| `src/widgets/` | the robot's film, live-stems synth, Touch Bar buddies, tides beach, 3n + 1 coral |

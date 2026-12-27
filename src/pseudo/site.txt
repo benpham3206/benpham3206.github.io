@@ -6,7 +6,6 @@ Liquid / Frosted: Freeze Dew, or melt it if it's frozen.
 Summon Dew: Call Dew over.
 
 Work: Go to Work.
-Keyboard: Go to the keyboard.
 Lab: Go to the Lab.
 About: Go to About.
 

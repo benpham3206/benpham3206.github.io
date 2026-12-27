@@ -120,7 +120,7 @@ export function initNav() {
     },
     { rootMargin: "-45% 0px -45% 0px" }
   );
-  for (const id of ["work", "chasm", "lab", "about"]) {
+  for (const id of ["work", "lab", "about"]) {
     const el = document.getElementById(id);
     if (el) io.observe(el);
   }

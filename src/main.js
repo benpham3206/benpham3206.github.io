@@ -3,9 +3,9 @@ import { calm } from "./calm.js";
 import { createPace, stepFor, STEPS } from "./pace.js";
 import { initLiquidGlass } from "./ui/liquid.js";
 import { initClock, initReveal, initHint, initSheenAndTilt, initDock, initNav, createBubble, spawnZ } from "./ui/ui.js";
-import { initKeyboard } from "./widgets/keyboard.js";
 import { initStems } from "./widgets/stems.js";
-import { initTouchbar, initBeach, initTerm, initScanner, whileSeen } from "./widgets/tiles.js";
+import { initTouchbar, initBeach, whileSeen } from "./widgets/tiles.js";
+import { initFilm } from "./widgets/film.js";
 import { initCoral } from "./widgets/coral.js";
 import { initPseudo } from "./pseudo/pseudo.js";
 
@@ -42,14 +42,12 @@ initHint();
 initSheenAndTilt();
 initDock();
 initNav();
-initKeyboard({ onKey: () => dew?.nudge(0.1) });
+initFilm();
 const stems = initStems();
 const tiles = [
   whileSeen("stems", stems?.draw, stems?.playing),
   whileSeen("touchbar", initTouchbar()),
   whileSeen("beach", initBeach()),
-  whileSeen("term", initTerm()),
-  whileSeen("scanner", initScanner()),
   whileSeen("coral", initCoral()),
 ];
 
@@ -91,9 +89,8 @@ window.addEventListener("keydown", (e) => {
 // Dew comments on each section the first time it scrolls into view
 const LINES = {
   work: "these are ben's builds. poke them, they're alive",
-  chasm: "that's chasm! type on your keyboard",
+  robot: "that arm opens doors. i mostly wobble",
   stems: "press play, then solo the bass",
-  pacman: "hover the dark to scan the maze",
   lab: "3n+1. everything goes home to 1… probably",
   about: "ben made me, too",
   footer: "type h-i and i'll wave",

@@ -4,7 +4,7 @@
 - [ ] Add a blog section: posts as Markdown in `posts/`, built to static pages at build time (match the glass look; a "Writing" entry in the menu bar and dock).
 - [ ] Decide the format (plain Markdown + frontmatter is enough) and an RSS feed.
 - [ ] Dew should react on the blog index (idea: curls up to read while you scroll a post).
-- [ ] Possible first posts: how Dew's glass and frost shaders work; building chasm from layout generator to CAD.
+- [ ] Possible first posts: how Dew's glass and frost shaders work.
 
 ## Find a domain name
 - [ ] Pick and buy a domain (candidates to check: benpham.dev, benpham.me, benpham.site, or something playful tied to Dew).

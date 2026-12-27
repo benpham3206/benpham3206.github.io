@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ben Pham: intelligent systems, fluid interfaces</title>
-    <meta name="description" content="Ben Pham builds agents, Mac apps, keyboards and small worlds. San Jose, CA." />
+    <meta name="description" content="Ben Pham builds Mac apps, a robot in simulation and small worlds. San Jose, CA." />
     <meta name="theme-color" content="#07070c" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -28,7 +28,6 @@
       </a>
       <nav class="menubar__nav">
         <a href="#work">Work</a>
-        <a href="#chasm">Keyboard</a>
         <a href="#lab">Lab</a>
         <a href="#about">About</a>
       </nav>
@@ -48,8 +47,8 @@
             <span class="line"><em>fluid</em> interfaces.</span>
           </h1>
           <p class="hero__sub reveal">
-            I'm <strong>Ben Pham</strong>. I build agents that learn over long horizons, small Mac apps that feel
-            native, split keyboards from CAD to keycap, and the odd proof sketch about 3n + 1.
+            I'm <strong>Ben Pham</strong>. I build small Mac apps that feel native, a house robot that so far
+            lives in simulation, and the odd proof sketch about 3n + 1.
           </p>
           <div class="hero__ctas reveal">
             <a class="btn btn--primary liquid" data-liquid="22" href="#work">See the work <span>↓</span></a>
@@ -61,8 +60,7 @@
           <ul class="hero__chips reveal">
             <li class="chip glass">agents</li>
             <li class="chip glass">swift / macOS</li>
-            <li class="chip glass">solidworks → blender</li>
-            <li class="chip glass">keyboards</li>
+            <li class="chip glass">robot simulation</li>
             <li class="chip glass">math</li>
           </ul>
         </div>
@@ -78,24 +76,20 @@
       <section id="work" class="section" data-say="work">
         <header class="section__head reveal">
           <p class="eyebrow">01 · Selected work</p>
-          <h2>Things I've built <em>recently</em></h2>
-          <p class="section__lede">Eighteen public repos since last November. These are the ones I'd show you first; each tile is alive, so poke at them.</p>
+          <h2>Things I'm building <em>now</em></h2>
+          <p class="section__lede">Only what I'm working on. The tiles are alive, so poke at them.</p>
         </header>
 
         <div class="bento">
-          <!-- chasm -->
-          <article class="tile tile--wide glass tilt reveal" data-hue="18" id="chasm" data-say="chasm">
+          <!-- the robot lamp arm -->
+          <article class="tile tile--wide glass tilt reveal" data-hue="18" id="robot" data-say="robot">
             <div class="tile__meta">
-              <span class="tag">Hardware · Python · CAD</span>
-              <h3>chasm</h3>
-              <p>A split Alice‑layout keyboard inspired by the QK Alice Duo. BLE halves, a dongle hub with an OLED, 8° splay, gasket mount, frosted case. Layout generated in code, shaped in Blender, engineered in SolidWorks.</p>
-              <a class="tile__link" href="https://github.com/benpham3206/chasm" target="_blank" rel="noopener">github.com/benpham3206/chasm ↗</a>
+              <span class="tag">Robot in simulation</span>
+              <h3>robot lamp arm</h3>
+              <p>A one‑armed house robot shaped like a big task light: a tall, thin mast on a round base that drives, with an arm that rides up and down it. It has learned to carry a bottle from the floor to a cart. Here it opens my bedroom door, and those moves are still written by hand.</p>
+              <p>It lives in simulation. No real robot exists yet.</p>
             </div>
-            <div class="kb" id="kb" aria-label="Interactive split keyboard, type on your keyboard">
-              <div class="kb__half kb__half--l"></div>
-              <div class="kb__half kb__half--r"></div>
-              <div class="kb__hub glass"><span class="oled" id="oled">type something</span><i class="knob"></i></div>
-            </div>
+            <video class="film" id="film" src="/src/robot/door.mp4" poster="/src/robot/door.jpg" width="704" height="396" muted loop playsinline preload="none" aria-label="Simulation: the robot reaches past the edge of a door, pushes it open, and folds its arm"></video>
           </article>
 
           <!-- touchbar buddies -->
@@ -130,37 +124,11 @@
             </div>
             <pre class="ascii-beach" id="beach"></pre>
           </article>
-
-          <!-- agent-37 -->
-          <article class="tile glass tilt reveal" data-hue="120" data-say="agent">
-            <div class="tile__meta">
-              <span class="tag">Agents · Minecraft</span>
-              <h3>Agent‑37</h3>
-              <p>A continually learning, long‑horizon harness for Minecraft. Behavior‑cloned combat at 10 Hz, one safety arbiter, a planner that only starts and stops encounters.</p>
-              <a class="tile__link" href="https://github.com/benpham3206/Agent-37" target="_blank" rel="noopener">repo ↗</a>
-            </div>
-            <div class="term" id="term"></div>
-          </article>
-
-          <!-- pac-man scanner -->
-          <article class="tile tile--wide glass tilt reveal" data-hue="52" data-say="pacman">
-            <div class="tile__meta">
-              <span class="tag">Game · Canvas</span>
-              <h3>PAC‑MAN: SCANNER</h3>
-              <p>PAC‑MAN in total darkness with only a LIDAR scanner. Move your cursor over the dark to paint the maze.</p>
-              <a class="tile__link" href="https://pac-man-scanner.vercel.app" target="_blank" rel="noopener">play it ↗</a>
-            </div>
-            <canvas class="scanner" id="scanner"></canvas>
-          </article>
         </div>
 
         <ul class="minis">
           <li class="mini glass tilt reveal"><a href="https://github.com/benpham3206/hey-computer" target="_blank" rel="noopener"><b>hey-computer</b><span>"Hey computer": a local wake word, Grok dictation, computer-use actions and a spoken result.</span><i>Python</i></a></li>
-          <li class="mini glass tilt reveal"><a href="https://github.com/benpham3206/pointer" target="_blank" rel="noopener"><b>pointer</b><span>Drive a Mac's pointer and keyboard from an iPhone or Apple Watch.</span><i>Swift</i></a></li>
-          <li class="mini glass tilt reveal"><a href="https://github.com/benpham3206/cadence" target="_blank" rel="noopener"><b>cadence</b><span>A typing trainer for people past 130 WPM. It finds the key transitions that cost you time.</span><i>JavaScript</i></a></li>
-          <li class="mini glass tilt reveal"><a href="https://github.com/benpham3206/clap2wake" target="_blank" rel="noopener"><b>clap2wake</b><span>Clap twice to wake your display. Noise gate + hysteresis.</span><i>Python</i></a></li>
           <li class="mini glass tilt reveal"><a href="https://github.com/benpham3206/tesla-semi-sim" target="_blank" rel="noopener"><b>tesla-semi-sim</b><span>Couple a trailer, manage the battery, back into the dock. Plays on a phone.</span><i>HTML</i></a></li>
-          <li class="mini glass tilt reveal"><a href="https://github.com/benpham3206/Atlas" target="_blank" rel="noopener"><b>Atlas</b><span>An operating layer for knowledge, agents, permissions and proofs.</span><i>JavaScript</i></a></li>
           <li class="mini glass tilt reveal"><a href="https://github.com/benpham3206/app-workshop" target="_blank" rel="noopener"><b>app-workshop</b><span>A product-neutral Apple app workshop and ecosystem scaffold.</span><i>Python</i></a></li>
         </ul>
       </section>
@@ -186,22 +154,14 @@
 
       <!-- ABOUT -->
       <section id="about" class="section" data-say="about">
-        <div class="about">
-          <div class="about__card glass reveal">
-            <p class="eyebrow">03 · About</p>
-            <h2>I like things that <em>feel</em> right in the hand.</h2>
-            <p>That goes for a keycap's sculpt, a menu‑bar app that disappears until you need it, and an agent that knows when to stop. Most of my work moves between three places: a harness that lets agents run for a long time without wandering off, Apple platforms where the details carry the whole thing, and physical objects I take from sketch to SolidWorks to a Blender render.</p>
-            <p>I keep my repos honest: plain READMEs, verification before claims, and nothing that phones home.</p>
-          </div>
-          <div class="about__stack reveal">
-            <div class="stat glass"><b>18</b><span>public repos</span></div>
-            <div class="stat glass"><b>69</b><span>keys on chasm</span></div>
-            <div class="stat glass"><b>8°</b><span>splay angle</span></div>
-            <div class="stat glass"><b>130+</b><span>wpm, cadence's target</span></div>
-            <div class="tools glass">
-              <span>Swift</span><span>TypeScript</span><span>Python</span><span>three.js</span><span>SolidWorks</span><span>Blender</span><span>Demucs</span><span>Mineflayer</span><span>ZMK</span><span>Claude Code</span><span>Codex</span>
-            </div>
-          </div>
+        <div class="about__card glass reveal">
+          <p class="eyebrow">03 · About</p>
+          <h2>I like things that <em>feel</em> right in the hand.</h2>
+          <p>That goes for a menu‑bar app that disappears until you need it, and for a robot arm that gets through a door without touching the wall. Most of my work is on Apple platforms, where the details carry the whole thing, and in simulation, where a robot can try a move before anything is built.</p>
+          <p>I keep my repos honest: plain READMEs, verification before claims, and nothing that phones home.</p>
+          <p class="tools">
+            <span>Swift</span><span>TypeScript</span><span>Python</span><span>three.js</span><span>MuJoCo</span><span>Demucs</span><span>Claude Code</span><span>Codex</span>
+          </p>
         </div>
       </section>
 

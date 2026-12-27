@@ -6,7 +6,6 @@ const SECONDS = String.raw`(\d+(?:\.\d+)?|${Object.keys(NUMBERS).join("|")}) sec
 
 const PLACES = [
   [/\b(top|home|start|beginning)\b/, "top"],
-  [/\b(keyboard|chasm)\b/, "chasm"],
   [/\bwork\b/, "work"],
   [/\b(lab|coral|reef|3n ?\+ ?1)\b/, "lab"],
   [/\babout\b/, "about"],
@@ -14,7 +13,6 @@ const PLACES = [
 const SITES = [
   [/\bgithub\b/, "https://github.com/benpham3206"],
   [/\btides\b/, "https://benpham3206.github.io/tides/"],
-  [/\bpac-?man\b/, "https://pac-man-scanner.vercel.app"],
   [/\b(x|twitter)\b/, "https://x.com/benpham3206"],
 ];
 const find = (list, words) => list.find(([pattern]) => pattern.test(words))?.[1];
