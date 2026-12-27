@@ -23,7 +23,13 @@ export function createWorld(canvas, palette) {
   camera.position.set(0, 0, CAM_Z);
 
   // The room the glass reflects. The browser may take the graphics memory back, and then the room is drawn again.
-  const drawRoom = () => (scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture);
+  function drawRoom() {
+    const painter = new THREE.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    scene.environment = painter.fromScene(room, 0.04).texture;
+    room.dispose();
+    painter.dispose();
+  }
   drawRoom();
   canvas.addEventListener("webglcontextrestored", drawRoom);
   scene.environmentIntensity = 0.9;
@@ -109,7 +115,7 @@ export function createWorld(canvas, palette) {
 
   // keycaps orbiting the hero
   add(new THREE.Mesh(keycapGeo, frostGlass), 3.9, 1.6, -0.6, [0.25, 0.4, 0.1]).anchor = { sx: 0.9, sy: 0.24 };
-  add(new THREE.Mesh(keycapGeo, tintedGlass), 0.8, -2.3, 0.4, [0.3, -0.2, 0.15]).anchor = { sx: 0.6, sy: 0.82 };
+  add(new THREE.Mesh(keycapGeo, tintedGlass), 0.8, -2.3, 0.4, [0.3, -0.2, 0.15]).anchor = { sx: 0.6, sy: 0.82, narrow: { sx: 0.97, sy: 0.76 } }; // on a phone it would cover Dew
   add(new THREE.Mesh(keycapGeo, coolGlass), -4.2, 2.6, -2.5, [-0.2, 0.3, 0.1]).anchor = { sx: 0.06, sy: 0.12 };
 
   // drifting pieces further down the page
@@ -127,7 +133,11 @@ export function createWorld(canvas, palette) {
   add(new THREE.Mesh(knot, frostGlass), 4.4, -35, -1.8, [0.2, 0.1, 0.3]);
 
   // ---- the picture before its finish, with smooth edges
-  const drawn = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  // Half the memory of the usual kind, which is what smooth edges cost most of; nothing reads its depth or see-through part.
+  const light = renderer.extensions.has("EXT_color_buffer_float")
+    ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat }
+    : { type: THREE.HalfFloatType };
+  const drawn = new THREE.WebGLRenderTarget(1, 1, { ...light, samples: 4, resolveDepthBuffer: false });
   const finish = createFinish(renderer);
 
   // ---- state
@@ -143,28 +153,28 @@ export function createWorld(canvas, palette) {
   let partyTarget = 0;
   let hue = 0;
 
-  // Setting a size empties the canvas, so it only happens at the start of a picture, never after one.
+  // Setting its size empties the canvas, so that only happens at the start of a picture, never after one.
+  // A lighter step makes only the scene coarser. The canvas and its grain stay as fine as they were, so the change is hard to see.
   let stale = true;
   let step = STEPS[0];
   function resize() {
     stale = false;
+    const fine = Math.min(window.devicePixelRatio, STEPS[0].sharp);
+    const sharp = Math.min(fine, step.sharp);
     // The box of the canvas, not the window: a phone's address bar changes the window on every scroll and the box never.
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
-    const sharp = Math.min(window.devicePixelRatio, step.sharp);
-    const bufferW = Math.round(w * sharp);
-    const bufferH = Math.round(h * sharp);
-    if (w === viewW && h === viewH && bufferW === drawn.width && bufferH === drawn.height && step.edges === drawn.samples) return;
+    drawn.setSize(Math.round(w * sharp), Math.round(h * sharp));
+    // What the glass bends is only the soft sky and a few sparkles, so it reads a picture of the sky's size.
+    renderer.transmissionResolutionScale = Math.min(1, w / 2 / drawn.width);
+    const canvasW = Math.round(w * fine);
+    const canvasH = Math.round(h * fine);
+    if (w === viewW && h === viewH && canvasW === canvas.width && canvasH === canvas.height) return;
     viewW = w;
     viewH = h;
-    renderer.setSize(bufferW, bufferH, false);
-    if (step.edges !== drawn.samples) drawn.dispose();
-    drawn.samples = step.edges;
-    drawn.setSize(bufferW, bufferH);
-    // What the glass bends is only the soft sky and a few sparkles, so it reads a picture of the sky's size.
-    renderer.transmissionResolutionScale = Math.min(1, viewW / 2 / bufferW);
+    renderer.setSize(canvasW, canvasH, false);
     sky.setSize(Math.ceil(viewW / 2), Math.ceil(viewH / 2));
-    finish.setSize(viewW, viewH, Math.min(window.devicePixelRatio, 1.5));
+    finish.setSize(viewW, viewH, fine);
     camera.aspect = viewW / viewH;
     camera.updateProjectionMatrix();
     worldH = 2 * CAM_Z * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
@@ -176,8 +186,9 @@ export function createWorld(canvas, palette) {
       if (!it.anchor) continue;
       // place anchored items at a screen fraction, corrected for their depth
       const depthScale = (CAM_Z - it.base.z) / CAM_Z;
-      it.base.x = (it.anchor.sx - 0.5) * worldW * depthScale;
-      it.base.y = -(it.anchor.sy - 0.5) * worldH * depthScale;
+      const { sx, sy } = (narrow && it.anchor.narrow) || it.anchor;
+      it.base.x = (sx - 0.5) * worldW * depthScale;
+      it.base.y = -(sy - 0.5) * worldH * depthScale;
     }
     // side pieces hug the edges
     for (const it of items) {

@@ -106,6 +106,8 @@ function setStep(step) {
 // Time away from the page and a new size say nothing about how fast it is. A phone's address bar is not a new size.
 const bg = document.getElementById("bg");
 let box = "";
+let scrolled = -1e9;
+window.addEventListener("scroll", () => (scrolled = performance.now()), { passive: true });
 const forget = () => pace.rest(performance.now());
 document.addEventListener("visibilitychange", forget);
 window.addEventListener("pageshow", forget);
@@ -120,7 +122,7 @@ let last = performance.now();
 let reported = false;
 function frame(now) {
   requestAnimationFrame(frame);
-  if (!pace.due(now)) return;
+  if (!pace.due(now, now - scrolled < 200 || dew?.moving)) return;
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   const t = now / 1000;

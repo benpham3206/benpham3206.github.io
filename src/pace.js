@@ -6,16 +6,15 @@ const FLOOR = 1000 / 30;
 
 // From the finest to the lightest. No step takes away Dew, the glass or the sky, so none of them looks broken.
 //   sharp   dots drawn for each point of the page, at most
-//   edges   samples for smooth edges
 //   even    draws at a steady 30, which looks calmer than a rate that jumps between 30 and 60
-//   cost    share of the finest step's drawing time, measured on the page (see README)
+//   cost    share of the finest step's drawing time, measured
 export const STEPS = [
-  { sharp: 1.5, edges: 4, even: false, cost: 1 },
-  { sharp: 1.15, edges: 4, even: false, cost: 0.7 },
-  { sharp: 0.85, edges: 4, even: false, cost: 0.5 },
-  { sharp: 0.85, edges: 4, even: true, cost: 0.5 },
-  { sharp: 0.65, edges: 4, even: true, cost: 0.35 },
-  { sharp: 0.5, edges: 2, even: true, cost: 0.27 },
+  { sharp: 1.5, even: false, cost: 1 },
+  { sharp: 1.25, even: false, cost: 0.83 },
+  { sharp: 1, even: false, cost: 0.75 },
+  { sharp: 1, even: true, cost: 0.75 },
+  { sharp: 0.85, even: true, cost: 0.68 },
+  { sharp: 0.7, even: true, cost: 0.62 },
 ];
 const LAST = STEPS.length - 1;
 
@@ -64,11 +63,13 @@ export function createPace({ first = 0, hold = false, onStep }) {
     return times.length >= 8 && now - times[0][0] > WINDOW * 0.6 && sum(slow) > sum(times) / 4 ? "slow" : "uneven";
   }
 
+  const typical = () => times.map(([, ms]) => ms).sort((a, b) => a - b)[times.length >> 1];
+
   // Straight to the step that should do, so a slow phone does not walk down one stair at a time.
   function lower(now) {
-    const typical = times.map(([, ms]) => ms).sort((a, b) => a - b)[times.length >> 1];
+    const ms = typical();
     let next = step + 1;
-    while (next < LAST && (typical * STEPS[next].cost) / STEPS[step].cost > goal(next) * 1.1) next++;
+    while (next < LAST && (ms * STEPS[next].cost) / STEPS[step].cost > goal(next) * 1.1) next++;
     failed[step]++;
     go(next, now);
   }
@@ -78,7 +79,8 @@ export function createPace({ first = 0, hold = false, onStep }) {
     // Forgets what it measured, because the page was away or its size changed.
     rest,
     // Is it time for the next picture? Called once for every picture the screen could show, before anything is drawn.
-    due(now) {
+    // The step changes only while something moves, because a picture at rest that turns softer catches the eye.
+    due(now, moving) {
       if (STEPS[step].even && last && now - last < FLOOR - 8) return false;
       if (last && now >= from) times.push([now, now - last]);
       last = now;
@@ -86,9 +88,11 @@ export function createPace({ first = 0, hold = false, onStep }) {
 
       const seen = look(now);
       if (seen !== "fine") quietSince = now;
-      if (seen === "slow" && step < LAST) lower(now);
+      if (seen === "slow" && step < LAST) {
+        if (moving || typical() > 2 * FLOOR) lower(now);
+      }
       // A step that failed twice is not tried again on this visit, so the picture never goes back and forth.
-      else if (step > 0 && failed[step - 1] < 2 && now - quietSince > QUIET * (1 + 2 * failed[step - 1])) go(step - 1, now);
+      else if (moving && step > 0 && failed[step - 1] < 2 && now - quietSince > QUIET * (1 + 2 * failed[step - 1])) go(step - 1, now);
       return true;
     },
   };

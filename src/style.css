@@ -458,12 +458,15 @@ main { position: relative; z-index: 2; }
 /* ---------------------------------------------------------------- terminal */
 
 .term {
-  margin-top: auto; padding: 14px 16px; border-radius: 14px; min-height: 170px;
+  margin-top: auto; padding: 14px 16px; border-radius: 14px;
+  /* One height, so the page below does not jump with every line. Older lines leave at the top. */
+  height: 186px; display: flex; flex-direction: column; justify-content: flex-end;
   background: rgba(3, 8, 4, .55);
   box-shadow: inset 0 0 0 1px rgba(120,255,140,.1), inset 0 0 40px rgba(60,255,120,.04);
   font-family: var(--mono); font-size: 12px; line-height: 1.6; color: #b9f5c4;
   overflow: hidden;
 }
+.term > div { margin-bottom: auto; }
 .term .dim { color: rgba(185,245,196,.45); }
 .term .ok { color: #52e3a0; }
 .term .warn { color: #ffd23f; }

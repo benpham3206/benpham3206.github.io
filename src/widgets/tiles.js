@@ -177,7 +177,7 @@ export function initTerm() {
       while (done.length > 7) done.shift();
     }
     const cur = line < LOG.length ? `<span class="dim">${LOG[line][0]}</span>${esc(LOG[line][1].slice(0, ch))}<span class="caret"></span>` : "";
-    el.innerHTML = [...done, cur].join("<br>");
+    el.innerHTML = `<div>${[...done, cur].join("<br>")}</div>`;
   };
 }
 
@@ -232,7 +232,7 @@ export function initScanner() {
   const dots = []; // [x, y, hue, born]
   const MAX = 5000;
   const pac = { x: 10.5, y: 7.5, tx: 10.5, ty: 7.5, dir: 0 };
-  let hover = false, lastT = 0, dpr = 1, owed = 0;
+  let hover = false, lastT = -9, dpr = 1, owed = 0;
   let img, px;
 
   // Setting the size empties the canvas, so it happens in the same step as the next drawing.
@@ -273,10 +273,8 @@ export function initScanner() {
     }
   }
 
-  return function draw(t) {
-    if (stale) size();
-    const dt = Math.min(0.05, t - lastT);
-    lastT = t;
+  // One step along the maze, with the rays that belong to it.
+  function scan(t, dt) {
     if (!hover) {
       // wander along the corridors
       pac.tx = 10.5 + Math.sin(t * 0.37) * 8.5;
@@ -290,10 +288,18 @@ export function initScanner() {
     if (Math.hypot(dx, dy) > 0.05) pac.dir = Math.atan2(dy, dx);
 
     // cast rays in a cone ahead plus a few all around, as many each second whatever the picture rate
-    owed += dt * (hover ? 4200 : 2100);
+    owed += dt * (hover ? 2400 : 1200);
     const n = Math.floor(owed);
     owed -= n;
     for (let i = 0; i < n; i++) ray(i < n * 0.7 ? pac.dir + (Math.random() - 0.5) * 1.6 : Math.random() * Math.PI * 2, t);
+  }
+
+  return function draw(t) {
+    if (stale) size();
+    // It did not run while nobody saw it, so it catches up on what would still glow. Nobody meets an empty maze.
+    if (t - lastT > 1) for (let ago = 5; ago > 0; ago -= 0.05) scan(t - ago, 0.05);
+    scan(t, Math.min(0.05, t - lastT));
+    lastT = t;
     let from = Math.max(0, dots.length - MAX);
     while (from < dots.length && t - dots[from][3] >= LIFE) from++;
     if (from) dots.splice(0, from);

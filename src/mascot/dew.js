@@ -717,6 +717,7 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
       say(pick(["you rang?", "dew, reporting for duty", "incoming!"]), 1600);
     },
     togglePhase: () => togglePhase(new THREE.Vector3(0, 1, 0.3).normalize()),
+    get moving() { return S.state !== "idle" && S.state !== "sleep"; },
     get frosted() { return S.userFrost; },
     setParty(on) {
       S.party = on;
