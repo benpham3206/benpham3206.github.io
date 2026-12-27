@@ -1,5 +1,32 @@
-// Small living illustrations for the project tiles: Touch Bar buddies, the
-// tides beach, the Agent-37 terminal and the PAC-MAN LIDAR scanner.
+import { calm } from "../calm.js";
+
+const ANSWER = 2; // seconds that a still tile moves after a visitor touched it
+
+// Draws a tile only while it is on the screen or about to be. With reduced motion it draws one finished picture when it comes
+// into view, and moves only after the visitor touched it, or while `playing` says that they started something in it.
+export function whileSeen(id, draw, playing = () => false) {
+  const el = document.getElementById(id);
+  if (!el || !draw) return () => {};
+  let seen = false;
+  let due = true; // a still tile owes one picture
+  let touched = -ANSWER;
+  new IntersectionObserver((entries) => {
+    seen = entries.at(-1).isIntersecting;
+    due = true;
+  }, { rootMargin: "25% 0px" }).observe(el);
+  new ResizeObserver(() => (due = true)).observe(el);
+  calm.addEventListener("change", () => (due = true));
+  const area = el.closest(".lab") ?? el;
+  for (const what of ["pointermove", "pointerdown", "click", "submit"]) area.addEventListener(what, () => (touched = performance.now() / 1000), { passive: true });
+  return (t, dt) => {
+    if (!seen || (calm.matches && !due && t - touched > ANSWER && !playing())) return;
+    due = false;
+    draw(t, dt);
+  };
+}
+
+// Small living illustrations for the project tiles: Touch Bar buddies and the
+// tides beach.
 
 // ---------------------------------------------------------------- Touch Bar
 const CRAB = [
@@ -91,9 +118,12 @@ export function initBeach() {
   if (!pre) return () => {};
   const COLS = 46, ROWS = 9;
   const stars = Array.from({ length: 14 }, () => [Math.floor(Math.random() * COLS), Math.floor(Math.random() * 3)]);
-  let lastDraw = 0;
+  let lastDraw = -1;
+  draw(0); // the text gives the tile its height
 
-  return function draw(t) {
+  return draw;
+
+  function draw(t) {
     if (t - lastDraw < 0.12) return;
     lastDraw = t;
     const now = new Date();
@@ -125,144 +155,5 @@ export function initBeach() {
     }
     out.push(`<span class="s">monterey · ${tide > 0 ? "tide coming in" : "tide going out"} · ${now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>`);
     pre.innerHTML = out.join("\n");
-  };
-}
-
-// ---------------------------------------------------------------- Agent-37 terminal
-const LOG = [
-  ["$ ", "agent37 arena --policy combat.engage@candidate", ""],
-  ["", "[arbiter] camera · move · use · attack → one owner", "ok"],
-  ["", "[policy]  mlp 10 Hz · onnx · frozen", ""],
-  ["", "[motor]   hitbox aim 20 Hz", ""],
-  ["", "[enc 01]  zombie ×1 → strafe → hit ×3 → kill", "ok"],
-  ["", "[enc 02]  skeleton ×2 → shield up → disengage @ 6hp", "warn"],
-  ["", "[enc 03]  creeper ×1 → back off → bow → kill", "ok"],
-  ["", "[eval]    37/40 wins · 0 safety violations", "ok"],
-  ["", "[promote] combat.engage ← candidate", "ok"],
-];
-
-export function initTerm() {
-  const el = document.getElementById("term");
-  if (!el) return () => {};
-  let line = 0, ch = 0, wait = 0, last = 0;
-  const done = [];
-  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-  return function draw(t) {
-    const dt = t - last;
-    last = t;
-    if ((wait -= dt) > 0) return;
-    const [prompt, text, tag] = LOG[line];
-    ch += prompt ? 2 : 4;
-    if (ch >= text.length) {
-      const mark = tag === "ok" ? ' <span class="ok">✓</span>' : tag === "warn" ? ' <span class="warn">⚠</span>' : "";
-      done.push(`<span class="dim">${prompt}</span>${esc(text)}${mark}`);
-      line++;
-      ch = 0;
-      wait = 0.35;
-      if (line >= LOG.length) { line = 0; wait = 2.5; done.push(""); }
-      while (done.length > 7) done.shift();
-    }
-    const cur = line < LOG.length ? `<span class="dim">${LOG[line][0]}</span>${esc(LOG[line][1].slice(0, ch))}<span class="caret"></span>` : "";
-    el.innerHTML = [...done, cur].join("<br>");
-  };
-}
-
-// ---------------------------------------------------------------- PAC-MAN LIDAR
-const MAZE = [
-  "#####################",
-  "#.........#.........#",
-  "#.###.###.#.###.###.#",
-  "#...................#",
-  "#.###.#.#####.#.###.#",
-  "#.....#...#...#.....#",
-  "#####.### # ###.#####",
-  "#.........P.........#",
-  "#.###.#.#####.#.###.#",
-  "#...#...........#...#",
-  "#####################",
-];
-
-export function initScanner() {
-  const c = document.getElementById("scanner");
-  if (!c) return () => {};
-  const g = c.getContext("2d");
-  const cols = MAZE[0].length, rows = MAZE.length;
-  const wall = (x, y) => (MAZE[Math.floor(y)]?.[Math.floor(x)] ?? "#") === "#";
-  const dots = []; // [x, y, hue, born]
-  const MAX = 5000;
-  const pac = { x: 10.5, y: 7.5, tx: 10.5, ty: 7.5, dir: 0 };
-  let hover = false, lastT = 0, dpr = 1;
-
-  function size() {
-    dpr = Math.min(2, devicePixelRatio);
-    c.width = c.clientWidth * dpr;
-    c.height = c.clientHeight * dpr;
   }
-  new ResizeObserver(size).observe(c);
-  c.addEventListener("pointermove", (e) => {
-    const r = c.getBoundingClientRect();
-    const x = ((e.clientX - r.left) / r.width) * cols, y = ((e.clientY - r.top) / r.height) * rows;
-    if (!wall(x, y)) { pac.tx = x; pac.ty = y; }
-    hover = true;
-  });
-  c.addEventListener("pointerleave", () => (hover = false));
-
-  return function draw(t) {
-    const dt = Math.min(0.05, t - lastT);
-    lastT = t;
-    if (!hover) {
-      // wander along the corridors
-      pac.tx = 10.5 + Math.sin(t * 0.37) * 8.5;
-      pac.ty = 7.5 + (Math.sin(t * 0.21) > 0 ? -4 : 0);
-      if (wall(pac.tx, pac.ty)) pac.ty = 7.5;
-    }
-    const dx = pac.tx - pac.x, dy = pac.ty - pac.y;
-    const nx = pac.x + dx * Math.min(1, dt * 6), ny = pac.y + dy * Math.min(1, dt * 6);
-    if (!wall(nx, pac.y)) pac.x = nx;
-    if (!wall(pac.x, ny)) pac.y = ny;
-    if (Math.hypot(dx, dy) > 0.05) pac.dir = Math.atan2(dy, dx);
-
-    // cast rays in a cone ahead plus a few all around
-    const n = hover ? 70 : 35;
-    for (let i = 0; i < n; i++) {
-      const a = i < n * 0.7 ? pac.dir + (Math.random() - 0.5) * 1.6 : Math.random() * Math.PI * 2;
-      const ca = Math.cos(a), sa = Math.sin(a);
-      let d = 0;
-      while (d < 22) {
-        d += 0.04;
-        const x = pac.x + ca * d, y = pac.y + sa * d;
-        if (wall(x, y)) {
-          dots.push([x, y, (d / 14) * 300, t]);
-          break;
-        }
-        if (MAZE[Math.floor(y)]?.[Math.floor(x)] === "." && Math.random() < 0.002) dots.push([Math.floor(x) + 0.5, Math.floor(y) + 0.5, -1, t]);
-      }
-    }
-    if (dots.length > MAX) dots.splice(0, dots.length - MAX);
-
-    const W = c.width, H = c.height, sx = W / cols, sy = H / rows;
-    g.fillStyle = "#000";
-    g.fillRect(0, 0, W, H);
-    for (const [x, y, hue, born] of dots) {
-      const age = t - born;
-      const alpha = Math.max(0, 1 - age / 9);
-      if (hue < 0) {
-        g.fillStyle = `rgba(255,220,120,${alpha})`;
-        g.fillRect(x * sx - 2 * dpr, y * sy - 2 * dpr, 4 * dpr, 4 * dpr);
-      } else {
-        g.fillStyle = `hsla(${hue},100%,${60 + Math.max(0, 1 - age) * 30}%,${alpha})`;
-        g.fillRect(x * sx, y * sy, 1.6 * dpr, 1.6 * dpr);
-      }
-    }
-    // pac-man
-    const mouth = 0.25 + Math.abs(Math.sin(t * 10)) * 0.35;
-    g.fillStyle = "#ffd23f";
-    g.shadowColor = "#ffd23f";
-    g.shadowBlur = 16 * dpr;
-    g.beginPath();
-    g.moveTo(pac.x * sx, pac.y * sy);
-    g.arc(pac.x * sx, pac.y * sy, Math.min(sx, sy) * 0.42, pac.dir + mouth, pac.dir - mouth + Math.PI * 2);
-    g.fill();
-    g.shadowBlur = 0;
-  };
 }

@@ -1,6 +1,8 @@
 // Page chrome: clock, reveal-on-scroll, cursor-tracked specular sheen and tilt,
 // dock magnification, nav highlighting and Dew's speech bubble.
 
+import { calm } from "../calm.js";
+
 export function initClock() {
   const clock = document.getElementById("clock");
   const daypart = document.getElementById("daypart");
@@ -21,7 +23,7 @@ export function initReveal() {
     (entries) => {
       for (const e of entries) {
         if (!e.isIntersecting) continue;
-        e.target.classList.add("in");
+        e.target.classList.remove("wait");
         io.unobserve(e.target);
       }
     },
@@ -33,8 +35,27 @@ export function initReveal() {
     const i = groups.get(parent) || 0;
     groups.set(parent, i + 1);
     el.style.setProperty("--d", `${Math.min(i, 8) * 0.08}s`);
+    // What a visitor may already be reading stays where it is.
+    if (el.getBoundingClientRect().top < innerHeight) continue;
+    el.classList.add("wait");
     io.observe(el);
   }
+}
+
+// Dew's hint shows once it is clear of the dock. On a short phone it would lie half under it.
+export function initHint() {
+  const hint = document.querySelector(".stage-hint");
+  const dock = document.querySelector(".dock");
+  hint.classList.add("wait");
+  const io = new IntersectionObserver(
+    ([e]) => {
+      if (!e.isIntersecting) return;
+      hint.classList.remove("wait");
+      io.disconnect();
+    },
+    { rootMargin: `0px 0px -${dock.offsetHeight + 18}px 0px`, threshold: 1 }
+  );
+  io.observe(hint);
 }
 
 export function initSheenAndTilt() {
@@ -56,6 +77,7 @@ export function initSheenAndTilt() {
   for (const el of document.querySelectorAll(".tilt")) {
     let raf = 0;
     el.addEventListener("pointermove", (e) => {
+      if (calm.matches) return;
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const r = el.getBoundingClientRect();
@@ -98,7 +120,7 @@ export function initNav() {
     },
     { rootMargin: "-45% 0px -45% 0px" }
   );
-  for (const id of ["work", "chasm", "lab", "about"]) {
+  for (const id of ["work", "lab", "about"]) {
     const el = document.getElementById(id);
     if (el) io.observe(el);
   }
@@ -109,23 +131,30 @@ export function createBubble(getAnchor) {
   const el = document.getElementById("bubble");
   const text = el.querySelector(".bubble__text");
   let hideAt = 0;
-  let queued = null;
+
+  let shown = false;
+  let w = 0, h = 0;
 
   function say(msg, ms = 1800) {
     text.textContent = msg;
+    // Measured once for each sentence. Asking on every picture made the browser lay the page out again each time.
+    w = el.offsetWidth;
+    h = el.offsetHeight;
+    shown = true;
     el.classList.add("show");
     hideAt = performance.now() + ms;
-    queued = null;
   }
 
   function update() {
+    if (!shown) return;
     const a = getAnchor();
-    const w = el.offsetWidth, h = el.offsetHeight;
     const x = Math.max(w / 2 + 10, Math.min(innerWidth - w / 2 - 10, a.x));
     const y = Math.max(h + 76, a.y);
-    el.style.left = `${x}px`;
-    el.style.top = `${y}px`;
-    if (performance.now() > hideAt || !a.visible) el.classList.remove("show");
+    el.style.translate = `${x}px ${y}px`; // unlike left and top, this moves it without laying out the page
+    if (performance.now() < hideAt && a.visible) return;
+    el.classList.remove("show");
+    // It follows Dew until it has faded.
+    if (performance.now() > hideAt + 500) shown = false;
   }
 
   return { say, update };

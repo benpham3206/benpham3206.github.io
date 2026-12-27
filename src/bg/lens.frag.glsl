@@ -1,6 +1,7 @@
 precision highp float;
 
-uniform sampler2D tDiffuse;
+uniform sampler2D tScene;
+uniform sampler2D tBloom;
 uniform float uTime;
 uniform vec2 uRes;
 uniform float uAberration;
@@ -15,10 +16,11 @@ void main() {
 
   // radial chromatic aberration, strongest at the corners
   vec2 off = d * r2 * 0.012 * uAberration;
-  vec3 col;
-  col.r = texture2D(tDiffuse, uv + off).r;
-  col.g = texture2D(tDiffuse, uv).g;
-  col.b = texture2D(tDiffuse, uv - off).b;
+  vec3 light = vec3(texture2D(tScene, uv + off).r, texture2D(tScene, uv).g, texture2D(tScene, uv - off).b);
+  gl_FragColor = vec4(light + texture2D(tBloom, uv).rgb, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  vec3 col = gl_FragColor.rgb;
 
   // vignette
   col *= mix(1.0, 0.55, smoothstep(0.15, 0.75, r2 * 1.6));

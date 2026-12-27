@@ -1,3 +1,5 @@
+import { calm } from "../calm.js";
+
 // 3n + 1 coral. Every number's path home to 1 is drawn starting from 1: turn
 // one way on an even step and the other way on an odd one. Shared paths
 // overlap into a bright trunk. The cursor bends the turning angles; a number
@@ -19,7 +21,7 @@ export function initCoral() {
   let queue = [];
   let dirty = true;
   let lastBend = 0;
-  let visible = false;
+  let still = false; // the picture on the screen is finished
   let trace = { path: [], t: 0 };
 
   const paths = new Map();
@@ -40,8 +42,8 @@ export function initCoral() {
     H = c.height = base.height = Math.round(c.clientHeight * dpr);
     dirty = true;
   }
-  new ResizeObserver(size).observe(c);
-  new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(c);
+  let stale = true;
+  new ResizeObserver(() => (stale = true)).observe(c);
 
   c.parentElement.addEventListener("pointermove", (e) => {
     const r = c.getBoundingClientRect();
@@ -64,6 +66,10 @@ export function initCoral() {
     }
   }
 
+  // On a phone the link and the form fill the whole width, so the reef grows above them.
+  const link = c.parentElement.querySelector(".lab__link");
+  const foot = () => (c.clientWidth < 560 ? (c.clientHeight - link.offsetTop + 8) * dpr : 0);
+
   // measure the reef with unit steps, then scale and place it to fill the panel
   function fit(sample) {
     let minX = 0, maxX = 0, minY = 0, maxY = 0;
@@ -74,11 +80,12 @@ export function initCoral() {
         if (ny < minY) minY = ny; if (ny > maxY) maxY = ny;
       }, unit);
     }
-    const L = Math.min((W * 0.9) / (maxX - minX || 1), (H * 0.86) / (maxY - minY || 1));
+    const room = H - foot();
+    const L = Math.min((W * 0.9) / (maxX - minX || 1), (room * 0.86) / (maxY - minY || 1));
     geo.L = L;
     geo.a = -Math.PI / 2;
     geo.x = W / 2 - ((minX + maxX) / 2) * L;
-    geo.y = H * 0.94 - maxY * L;
+    geo.y = room * (foot() ? 0.98 : 0.94) - maxY * L;
   }
 
   function restart() {
@@ -123,6 +130,7 @@ export function initCoral() {
     for (const v of seq) peak = Math.max(peak, v);
     out.textContent = `${(seq.length - 1).toLocaleString()} steps · peak ${peak.toLocaleString()}`;
     trace = { path: seq, t: 0, n };
+    still = false;
   }
   form?.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -133,7 +141,9 @@ export function initCoral() {
   setTrace(27);
 
   return function draw(t, dt) {
-    if (!visible || !W) return;
+    // Setting the size empties the canvas, so it happens in the same step as the next drawing.
+    if (stale) { size(); stale = false; }
+    if (!W) return;
     // bend toward the cursor, then redraw once it settles
     const de = targetEven - evenA, dd = targetOdd - oddA;
     if (Math.abs(de) + Math.abs(dd) > 0.002 && performance.now() - lastBend > 120) {
@@ -142,7 +152,10 @@ export function initCoral() {
       dirty = true;
     }
     if (dirty) restart();
-    drawBatch(140);
+    else if (still && !queue.length) return;
+    drawBatch(calm.matches ? queue.length : 140); // with reduced motion the reef is there at once
+    if (calm.matches) trace.t = 1;
+    still = trace.t >= 1;
 
     g.globalCompositeOperation = "source-over";
     g.drawImage(base, 0, 0);
