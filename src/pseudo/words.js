@@ -44,7 +44,7 @@ export function understand(sentence) {
   // Quoted words stay whole, whatever they hold.
   const text = sentence.replace(/["“]([^"”]*)["”]/g, (all) => `\u0001${quotes.push(all) - 1}\u0001`);
   const back = (part) => part.replace(/\u0001(\d+)\u0001/g, (_, at) => quotes[at]);
-  return text.split(/(?:[.!;\n]+|,? then |,? and (?=\S)|, (?!or ))\s*/i).map((part) => part.trim()).filter(Boolean).map((part) => {
+  return text.split(/(?:(?:[!;\n]|\.(?!\d))+|,? then |,? and (?=\S)|, (?!or ))\s*/i).map((part) => part.trim()).filter(Boolean).map((part) => {
     const [first, otherwise] = part.split(/,? or /i);
     const step = read(back(first));
     if (!step) return { unknown: back(part) };

@@ -25,6 +25,7 @@ const palette = hour < 5 || hour >= 21 ? PALETTES.night : hour < 9 ? PALETTES.da
 let state3D = "coming";
 let world, dew;
 let frosted = false;
+let iced = false; // what the visitor asked for last, which Dew follows when it comes
 const kept = [];
 const sorry = () => bubble.say("dew needs 3D, and this browser can't show it right now", 3200);
 const withDew = (act) => {
@@ -72,8 +73,8 @@ initPseudo({
   call: () => withDew(() => dew.summon()),
   boop: () => withDew(() => dew.nudge(1.2)),
   say: (words, ms = 2600) => (dew ?? bubble).say(words, ms),
-  frost: (on) => withDew(() => { if (on !== frosted) dew.togglePhase(); }),
-  isFrosted: () => frosted,
+  frost: (on) => { iced = on; withDew(() => { if (iced !== frosted) dew.togglePhase(); }); },
+  isFrosted: () => (state3D === "coming" ? iced : frosted),
   party: setParty,
   isParty: () => party,
 });

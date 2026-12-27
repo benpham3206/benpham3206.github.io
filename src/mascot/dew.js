@@ -728,7 +728,7 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
     // Has something not come to rest yet that a visitor set going?
     get busy() {
       return this.moving || Math.abs(S.squash) > 0.02 || Math.abs(S.squashV) > 0.2 || Math.abs(S.spin) > 0.01 || S.blink > 0 ||
-        Math.abs(S.frostTarget - S.frost) > 0.005 || Math.abs(S.Rtarget - S.R) > 0.5 || S.look.length() > 0.01 || S.moodT > 0 ||
+        Math.abs(S.frostTarget - S.frost) > 0.005 || Math.abs(S.Rtarget - S.R) > 0.5 || S.look.length() > 0.01 || (S.moodT > 0 && S.state !== "sleep") ||
         spark.some((s) => s.life > 0) || U.uImp.value.some((v, i) => U.uImpAmp.value[i] > 0 && v.w < 2.5);
     },
     get frosted() { return S.userFrost; },
