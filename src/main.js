@@ -20,11 +20,18 @@ const params = new URLSearchParams(location.search);
 const hour = params.has("at") ? parseFloat(params.get("at")) : new Date().getHours();
 const palette = hour < 5 || hour >= 21 ? PALETTES.night : hour < 9 ? PALETTES.dawn : hour < 17 ? PALETTES.day : PALETTES.dusk;
 
-// The page works before Dew is here. What needs Dew waits in `soon`, so an early press is kept.
+// The page works before Dew is here. While Dew is "coming" a press is kept, "here" it is done at once, and when Dew is
+// "missing" the page says why nothing moves.
+let state3D = "coming";
 let world, dew;
 let frosted = false;
-let soon = [];
-const withDew = (act) => { if (dew) act(); else soon?.push(act); };
+const kept = [];
+const sorry = () => bubble.say("dew needs 3D, and this browser can't show it right now", 3200);
+const withDew = (act) => {
+  if (state3D === "here") act();
+  else if (state3D === "coming") kept.push(act);
+  else sorry();
+};
 const centre = () => ({ x: innerWidth / 2, y: innerHeight * 0.6, visible: true });
 const bubble = createBubble(() => dew?.bubbleAnchor() ?? centre());
 
@@ -47,6 +54,7 @@ const tiles = [
 
 let party = false;
 function setParty(on) {
+  if (on && state3D === "missing") return sorry(); // the party is Dew's and the world's, so without them there is none to light a button for
   party = on;
   document.body.classList.toggle("party", on);
   document.getElementById("party").classList.toggle("active", on);
@@ -173,16 +181,15 @@ async function wakeDew() {
     fresh = true;
     if (import.meta.env.DEV) window.__dew = dew;
     document.documentElement.classList.add("has-world");
-    const kept = soon;
-    soon = null;
-    kept.forEach((act) => act());
+    state3D = "here";
+    kept.splice(0).forEach((act) => act());
   } catch (err) {
     // No WebGL, or the file did not arrive: the page stays whole, and a press on one of Dew's buttons says why nothing moves.
     console.warn("Dew could not start.", err);
     document.documentElement.classList.add("no-world");
-    const sorry = () => bubble.say("dew needs 3D, and this browser can't show it right now", 3200);
-    if (soon.length) sorry();
-    soon = { push: sorry };
+    state3D = "missing";
+    if (kept.splice(0).length) sorry();
+    if (party) setParty(false); // an early press is taken back, and the page has said why
   }
 }
 requestAnimationFrame(() => setTimeout(wakeDew));
