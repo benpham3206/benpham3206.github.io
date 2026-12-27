@@ -4,13 +4,9 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
-import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
+import { createFinish } from "./finish.js";
 import auroraFrag from "./aurora.frag.glsl?raw";
-import lensFrag from "./lens.frag.glsl?raw";
 
 const FOV = 35;
 const CAM_Z = 10;
@@ -18,7 +14,6 @@ const PARALLAX = 0.55; // world scroll speed relative to the page
 
 export function createWorld(canvas, palette) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
 
@@ -26,11 +21,14 @@ export function createWorld(canvas, palette) {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
   camera.position.set(0, 0, CAM_Z);
 
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  // The room the glass reflects. The browser may take the graphics memory back, and then the room is drawn again.
+  const drawRoom = () => (scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture);
+  drawRoom();
+  canvas.addEventListener("webglcontextrestored", drawRoom);
   scene.environmentIntensity = 0.9;
 
-  // ---- aurora backdrop: a clip-space quad, so it never moves with the camera
+  // ---- aurora backdrop. It is soft, so it is painted once into a small picture, and the scene and the glass both read that.
+  const sky = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   const auroraUniforms = {
     uTime: { value: 0 },
     uRes: { value: new THREE.Vector2(1, 1) },
@@ -43,15 +41,17 @@ export function createWorld(canvas, palette) {
     uB: { value: new THREE.Color(palette.b) },
     uC: { value: new THREE.Color(palette.c) },
   };
+  // clip space, so it never moves with the camera
+  const flat = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.9999, 1.0); }`;
+  const skyPainter = new FullScreenQuad(
+    new THREE.ShaderMaterial({ uniforms: auroraUniforms, vertexShader: flat, fragmentShader: auroraFrag, depthWrite: false, depthTest: false })
+  );
   const aurora = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.ShaderMaterial({
-      uniforms: auroraUniforms,
-      vertexShader: /* glsl */ `
-        varying vec2 vUv;
-        void main() { vUv = uv; gl_Position = vec4(position.xy, 0.9999, 1.0); }
-      `,
-      fragmentShader: auroraFrag,
+      uniforms: { tSky: { value: sky.texture } },
+      vertexShader: flat,
+      fragmentShader: /* glsl */ `uniform sampler2D tSky; varying vec2 vUv; void main() { gl_FragColor = texture2D(tSky, vUv); }`,
       depthWrite: false,
       depthTest: false,
     })
@@ -125,24 +125,9 @@ export function createWorld(canvas, palette) {
   add(new THREE.Mesh(ball, clearGlass), -4.2, -31, -2.2, [0.1, 0.2, 0.1]);
   add(new THREE.Mesh(knot, frostGlass), 4.4, -35, -1.8, [0.2, 0.1, 0.3]);
 
-  // ---- post processing
-  const msaa = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
-  const composer = new EffectComposer(renderer, msaa);
-  composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.6, 0.72);
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());
-  const lens = new ShaderPass({
-    uniforms: {
-      tDiffuse: { value: null },
-      uTime: { value: 0 },
-      uRes: { value: new THREE.Vector2(1, 1) },
-      uAberration: { value: 1 },
-    },
-    vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: lensFrag,
-  });
-  composer.addPass(lens);
+  // ---- the picture before its finish, with smooth edges
+  const drawn = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  const finish = createFinish(renderer);
 
   // ---- state
   const mouse = new THREE.Vector2(0.5, 0.5);
@@ -157,18 +142,28 @@ export function createWorld(canvas, palette) {
   let partyTarget = 0;
   let hue = 0;
 
+  // Setting a size empties the canvas, so it only happens at the start of a picture, never after one.
+  let stale = true;
   function resize() {
-    viewW = window.innerWidth;
-    viewH = window.innerHeight;
-    renderer.setSize(viewW, viewH, false);
-    composer.setSize(viewW, viewH);
+    stale = false;
+    // The box of the canvas, not the window: a phone's address bar changes the window on every scroll and the box never.
+    const w = canvas.clientWidth || window.innerWidth;
+    const h = canvas.clientHeight || window.innerHeight;
+    const sharp = Math.min(window.devicePixelRatio, 1.5);
+    const bufferW = Math.round(w * sharp);
+    const bufferH = Math.round(h * sharp);
+    if (w === viewW && h === viewH && bufferW === drawn.width && bufferH === drawn.height) return;
+    viewW = w;
+    viewH = h;
+    renderer.setSize(bufferW, bufferH, false);
+    drawn.setSize(bufferW, bufferH);
+    sky.setSize(Math.ceil(viewW / 2), Math.ceil(viewH / 2));
+    finish.setSize(viewW, viewH, Math.min(window.devicePixelRatio, 1.5));
     camera.aspect = viewW / viewH;
     camera.updateProjectionMatrix();
     worldH = 2 * CAM_Z * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     worldW = worldH * camera.aspect;
     auroraUniforms.uRes.value.set(viewW, viewH);
-    lens.uniforms.uRes.value.set(viewW, viewH);
-    bloom.resolution.set(viewW, viewH);
 
     const narrow = viewW < 960;
     for (const it of items) {
@@ -188,6 +183,7 @@ export function createWorld(canvas, palette) {
   }
 
   function update(t, dt, beforeRender) {
+    if (stale) resize();
     mouseSmooth.lerp(mouse, 1 - Math.pow(0.001, dt));
     party += (partyTarget - party) * (1 - Math.pow(0.02, dt));
     boop *= Math.pow(0.08, dt);
@@ -223,16 +219,20 @@ export function createWorld(canvas, palette) {
     auroraUniforms.uParty.value = party;
     auroraUniforms.uHue.value = hue;
     auroraUniforms.uBoop.value = boop;
-    lens.uniforms.uTime.value = t;
-    lens.uniforms.uAberration.value = 1 + boop * 4 + party * 2;
-    bloom.strength = 0.55 + boop * 0.6 + party * 0.4;
+    finish.lens.uniforms.uTime.value = t;
+    finish.lens.uniforms.uAberration.value = 1 + boop * 4 + party * 2;
+    finish.bloom.strength = 0.55 + boop * 0.6 + party * 0.4;
 
     camera.updateMatrixWorld();
     beforeRender?.(t, dt);
-    composer.render(dt);
+    renderer.setRenderTarget(sky);
+    skyPainter.render(renderer);
+    renderer.setRenderTarget(drawn);
+    renderer.render(scene, camera);
+    finish.render(drawn);
   }
 
-  window.addEventListener("resize", resize);
+  window.addEventListener("resize", () => (stale = true));
   window.addEventListener("pointermove", (e) => mouse.set(e.clientX / viewW, 1 - e.clientY / viewH), { passive: true });
   window.addEventListener("scroll", () => (scrollY = window.scrollY), { passive: true });
   scrollY = window.scrollY;

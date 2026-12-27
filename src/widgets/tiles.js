@@ -1,3 +1,14 @@
+// Draws a tile only while it is on the screen or about to be.
+export function whileSeen(id, draw) {
+  const el = document.getElementById(id);
+  if (!el || !draw) return () => {};
+  let seen = false;
+  new IntersectionObserver((entries) => (seen = entries.at(-1).isIntersecting), { rootMargin: "25% 0px" }).observe(el);
+  return (t, dt) => {
+    if (seen) draw(t, dt);
+  };
+}
+
 // Small living illustrations for the project tiles: Touch Bar buddies, the
 // tides beach, the Agent-37 terminal and the PAC-MAN LIDAR scanner.
 
@@ -91,9 +102,12 @@ export function initBeach() {
   if (!pre) return () => {};
   const COLS = 46, ROWS = 9;
   const stars = Array.from({ length: 14 }, () => [Math.floor(Math.random() * COLS), Math.floor(Math.random() * 3)]);
-  let lastDraw = 0;
+  let lastDraw = -1;
+  draw(0); // the text gives the tile its height
 
-  return function draw(t) {
+  return draw;
+
+  function draw(t) {
     if (t - lastDraw < 0.12) return;
     lastDraw = t;
     const now = new Date();
@@ -125,7 +139,7 @@ export function initBeach() {
     }
     out.push(`<span class="s">monterey · ${tide > 0 ? "tide coming in" : "tide going out"} · ${now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>`);
     pre.innerHTML = out.join("\n");
-  };
+  }
 }
 
 // ---------------------------------------------------------------- Agent-37 terminal
@@ -152,7 +166,7 @@ export function initTerm() {
     last = t;
     if ((wait -= dt) > 0) return;
     const [prompt, text, tag] = LOG[line];
-    ch += prompt ? 2 : 4;
+    ch += (prompt ? 120 : 240) * Math.min(0.05, dt); // letters each second, whatever the picture rate
     if (ch >= text.length) {
       const mark = tag === "ok" ? ' <span class="ok">✓</span>' : tag === "warn" ? ' <span class="warn">⚠</span>' : "";
       done.push(`<span class="dim">${prompt}</span>${esc(text)}${mark}`);
@@ -182,23 +196,56 @@ const MAZE = [
   "#####################",
 ];
 
+const LIFE = 9; // seconds until a dot is gone
+const HUES = 80;
+const AGES = 48;
+
+// One color for each distance and age, worked out once. A picture holds 5000 dots, and writing a color for each cost 4 ms.
+function dotColors() {
+  const table = new Uint32Array(HUES * AGES);
+  const channel = (n, h, s, l) => {
+    const k = (n + h / 30) % 12;
+    return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  };
+  const pack = (r, g, b, a) => ((255 << 24) | ((b * a) << 16) | ((g * a) << 8) | (r * a)) >>> 0;
+  for (let i = 0; i < AGES; i++) {
+    const age = (i / AGES) * LIFE;
+    const alpha = 1 - age / LIFE;
+    const light = 0.6 + Math.max(0, 1 - age) * 0.3;
+    for (let h = 0; h < HUES; h++) {
+      // the last row is a pellet
+      if (h === HUES - 1) table[h * AGES + i] = pack(255, 220, 120, alpha);
+      else table[h * AGES + i] = pack(...[0, 8, 4].map((n) => 255 * channel(n, (h * 6) % 360, 1, light)), alpha);
+    }
+  }
+  return table;
+}
+
 export function initScanner() {
   const c = document.getElementById("scanner");
   if (!c) return () => {};
   const g = c.getContext("2d");
   const cols = MAZE[0].length, rows = MAZE.length;
-  const wall = (x, y) => (MAZE[Math.floor(y)]?.[Math.floor(x)] ?? "#") === "#";
+  const cell = (x, y) => MAZE[y]?.[x] ?? "#";
+  const wall = (x, y) => cell(Math.floor(x), Math.floor(y)) === "#";
+  const colors = dotColors();
   const dots = []; // [x, y, hue, born]
   const MAX = 5000;
   const pac = { x: 10.5, y: 7.5, tx: 10.5, ty: 7.5, dir: 0 };
-  let hover = false, lastT = 0, dpr = 1;
+  let hover = false, lastT = 0, dpr = 1, owed = 0;
+  let img, px;
 
+  // Setting the size empties the canvas, so it happens in the same step as the next drawing.
+  let stale = true;
   function size() {
+    stale = false;
     dpr = Math.min(2, devicePixelRatio);
-    c.width = c.clientWidth * dpr;
-    c.height = c.clientHeight * dpr;
+    c.width = Math.max(1, Math.round(c.clientWidth * dpr));
+    c.height = Math.max(1, Math.round(c.clientHeight * dpr));
+    img = g.createImageData(c.width, c.height);
+    px = new Uint32Array(img.data.buffer);
   }
-  new ResizeObserver(size).observe(c);
+  new ResizeObserver(() => (stale = true)).observe(c);
   c.addEventListener("pointermove", (e) => {
     const r = c.getBoundingClientRect();
     const x = ((e.clientX - r.left) / r.width) * cols, y = ((e.clientY - r.top) / r.height) * rows;
@@ -207,7 +254,27 @@ export function initScanner() {
   });
   c.addEventListener("pointerleave", () => (hover = false));
 
+  // Goes from one square of the maze to the next until it meets a wall, and leaves a dot there.
+  function ray(a, t) {
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const stepX = Math.sign(ca) || 1, stepY = Math.sign(sa) || 1;
+    let cx = Math.floor(pac.x), cy = Math.floor(pac.y), d = 0;
+    let nextX = ca ? (cx + (ca > 0) - pac.x) / ca : Infinity;
+    let nextY = sa ? (cy + (sa > 0) - pac.y) / sa : Infinity;
+    while (d < 22) {
+      const to = Math.min(nextX, nextY);
+      if (cell(cx, cy) === "." && Math.random() < 0.05 * (to - d)) dots.push([cx + 0.5, cy + 0.5, HUES - 1, t]);
+      d = to;
+      if (nextX < nextY) { cx += stepX; nextX += Math.abs(1 / ca); } else { cy += stepY; nextY += Math.abs(1 / sa); }
+      if (cell(cx, cy) !== "#") continue;
+      const hit = d + Math.random() * 0.04;
+      dots.push([pac.x + ca * hit, pac.y + sa * hit, Math.min(HUES - 2, Math.round(((d / 14) * 300) / 6)), t]);
+      return;
+    }
+  }
+
   return function draw(t) {
+    if (stale) size();
     const dt = Math.min(0.05, t - lastT);
     lastT = t;
     if (!hover) {
@@ -222,38 +289,27 @@ export function initScanner() {
     if (!wall(pac.x, ny)) pac.y = ny;
     if (Math.hypot(dx, dy) > 0.05) pac.dir = Math.atan2(dy, dx);
 
-    // cast rays in a cone ahead plus a few all around
-    const n = hover ? 70 : 35;
-    for (let i = 0; i < n; i++) {
-      const a = i < n * 0.7 ? pac.dir + (Math.random() - 0.5) * 1.6 : Math.random() * Math.PI * 2;
-      const ca = Math.cos(a), sa = Math.sin(a);
-      let d = 0;
-      while (d < 22) {
-        d += 0.04;
-        const x = pac.x + ca * d, y = pac.y + sa * d;
-        if (wall(x, y)) {
-          dots.push([x, y, (d / 14) * 300, t]);
-          break;
-        }
-        if (MAZE[Math.floor(y)]?.[Math.floor(x)] === "." && Math.random() < 0.002) dots.push([Math.floor(x) + 0.5, Math.floor(y) + 0.5, -1, t]);
-      }
-    }
-    if (dots.length > MAX) dots.splice(0, dots.length - MAX);
+    // cast rays in a cone ahead plus a few all around, as many each second whatever the picture rate
+    owed += dt * (hover ? 4200 : 2100);
+    const n = Math.floor(owed);
+    owed -= n;
+    for (let i = 0; i < n; i++) ray(i < n * 0.7 ? pac.dir + (Math.random() - 0.5) * 1.6 : Math.random() * Math.PI * 2, t);
+    let from = Math.max(0, dots.length - MAX);
+    while (from < dots.length && t - dots[from][3] >= LIFE) from++;
+    if (from) dots.splice(0, from);
 
     const W = c.width, H = c.height, sx = W / cols, sy = H / rows;
-    g.fillStyle = "#000";
-    g.fillRect(0, 0, W, H);
+    px.fill(0xff000000);
+    const small = Math.max(1, Math.round(1.6 * dpr)), big = 4 * dpr;
     for (const [x, y, hue, born] of dots) {
-      const age = t - born;
-      const alpha = Math.max(0, 1 - age / 9);
-      if (hue < 0) {
-        g.fillStyle = `rgba(255,220,120,${alpha})`;
-        g.fillRect(x * sx - 2 * dpr, y * sy - 2 * dpr, 4 * dpr, 4 * dpr);
-      } else {
-        g.fillStyle = `hsla(${hue},100%,${60 + Math.max(0, 1 - age) * 30}%,${alpha})`;
-        g.fillRect(x * sx, y * sy, 1.6 * dpr, 1.6 * dpr);
-      }
+      const pellet = hue === HUES - 1;
+      const side = pellet ? big : small;
+      const color = colors[hue * AGES + Math.floor(((t - born) / LIFE) * AGES)];
+      const x0 = Math.max(0, Math.round(x * sx - (pellet ? side / 2 : 0))), x1 = Math.min(W, x0 + side);
+      const y0 = Math.max(0, Math.round(y * sy - (pellet ? side / 2 : 0))), y1 = Math.min(H, y0 + side);
+      for (let yy = y0; yy < y1; yy++) px.fill(color, yy * W + x0, yy * W + x1);
     }
+    g.putImageData(img, 0, 0);
     // pac-man
     const mouth = 0.25 + Math.abs(Math.sin(t * 10)) * 0.35;
     g.fillStyle = "#ffd23f";

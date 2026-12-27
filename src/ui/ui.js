@@ -112,23 +112,31 @@ export function createBubble(getAnchor) {
   const el = document.getElementById("bubble");
   const text = el.querySelector(".bubble__text");
   let hideAt = 0;
-  let queued = null;
+
+  let shown = false;
+  let w = 0, h = 0;
 
   function say(msg, ms = 1800) {
     text.textContent = msg;
+    // Measured once for each sentence. Asking on every picture made the browser lay the page out again each time.
+    w = el.offsetWidth;
+    h = el.offsetHeight;
+    shown = true;
     el.classList.add("show");
     hideAt = performance.now() + ms;
-    queued = null;
   }
 
   function update() {
+    if (!shown) return;
     const a = getAnchor();
-    const w = el.offsetWidth, h = el.offsetHeight;
     const x = Math.max(w / 2 + 10, Math.min(innerWidth - w / 2 - 10, a.x));
     const y = Math.max(h + 76, a.y);
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
-    if (performance.now() > hideAt || !a.visible) el.classList.remove("show");
+    if (performance.now() < hideAt && a.visible) return;
+    el.classList.remove("show");
+    // It follows Dew until it has faded.
+    if (performance.now() > hideAt + 500) shown = false;
   }
 
   return { say, update };

@@ -19,7 +19,7 @@ export function initCoral() {
   let queue = [];
   let dirty = true;
   let lastBend = 0;
-  let visible = false;
+  let still = false; // the picture on the screen is finished
   let trace = { path: [], t: 0 };
 
   const paths = new Map();
@@ -40,8 +40,8 @@ export function initCoral() {
     H = c.height = base.height = Math.round(c.clientHeight * dpr);
     dirty = true;
   }
-  new ResizeObserver(size).observe(c);
-  new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(c);
+  let stale = true;
+  new ResizeObserver(() => (stale = true)).observe(c);
 
   c.parentElement.addEventListener("pointermove", (e) => {
     const r = c.getBoundingClientRect();
@@ -123,6 +123,7 @@ export function initCoral() {
     for (const v of seq) peak = Math.max(peak, v);
     out.textContent = `${(seq.length - 1).toLocaleString()} steps · peak ${peak.toLocaleString()}`;
     trace = { path: seq, t: 0, n };
+    still = false;
   }
   form?.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -133,7 +134,9 @@ export function initCoral() {
   setTrace(27);
 
   return function draw(t, dt) {
-    if (!visible || !W) return;
+    // Setting the size empties the canvas, so it happens in the same step as the next drawing.
+    if (stale) { size(); stale = false; }
+    if (!W) return;
     // bend toward the cursor, then redraw once it settles
     const de = targetEven - evenA, dd = targetOdd - oddA;
     if (Math.abs(de) + Math.abs(dd) > 0.002 && performance.now() - lastBend > 120) {
@@ -142,7 +145,9 @@ export function initCoral() {
       dirty = true;
     }
     if (dirty) restart();
+    else if (still && !queue.length) return;
     drawBatch(140);
+    still = trace.t >= 1;
 
     g.globalCompositeOperation = "source-over";
     g.drawImage(base, 0, 0);

@@ -3,7 +3,7 @@ import { initLiquidGlass } from "./ui/liquid.js";
 import { initClock, initReveal, initSheenAndTilt, initDock, initNav, createBubble, spawnZ } from "./ui/ui.js";
 import { initKeyboard } from "./widgets/keyboard.js";
 import { initStems } from "./widgets/stems.js";
-import { initTouchbar, initBeach, initTerm, initScanner } from "./widgets/tiles.js";
+import { initTouchbar, initBeach, initTerm, initScanner, whileSeen } from "./widgets/tiles.js";
 import { initCoral } from "./widgets/coral.js";
 import { initPseudo } from "./pseudo/pseudo.js";
 
@@ -33,12 +33,14 @@ initSheenAndTilt();
 initDock();
 initNav();
 initKeyboard({ onKey: () => dew?.nudge(0.1) });
-const stems = initStems();
-const touchbar = initTouchbar();
-const beach = initBeach();
-const term = initTerm();
-const scanner = initScanner();
-const coral = initCoral();
+const tiles = [
+  whileSeen("stems", initStems()?.draw),
+  whileSeen("touchbar", initTouchbar()),
+  whileSeen("beach", initBeach()),
+  whileSeen("term", initTerm()),
+  whileSeen("scanner", initScanner()),
+  whileSeen("coral", initCoral()),
+];
 
 let party = false;
 function setParty(on) {
@@ -103,12 +105,7 @@ function frame(now) {
   const t = now / 1000;
   try {
     bubble.update();
-    stems?.draw(t);
-    touchbar(t);
-    beach(t);
-    term(t);
-    scanner(t);
-    coral(t, dt);
+    for (const draw of tiles) draw(t, dt);
     if (dew) world.update(t, dt, (tt, ddt) => dew.update(tt, ddt));
   } catch (err) {
     // keep animating; report the first failure only
