@@ -259,18 +259,9 @@ main { position: relative; z-index: 2; }
 }
 .stage-hint.wait { opacity: 0; animation: none; }
 .stage-hint .k { color: var(--ink); }
+.touch { display: none; }
+@media (pointer: coarse) { .mouse { display: none; } .touch { display: inline; } }
 @keyframes fade-up { from { opacity: 0; transform: translateY(14px); } }
-.scroll-cue {
-  position: absolute; left: 50%; bottom: 28px; translate: -50% 0;
-  width: 26px; height: 42px; border-radius: 14px;
-  border: 1.5px solid rgba(255,255,255,.3);
-}
-.scroll-cue span {
-  position: absolute; left: 50%; top: 8px; width: 4px; height: 8px; margin-left: -2px;
-  border-radius: 2px; background: var(--ink);
-  animation: cue 2s var(--ease-out) infinite;
-}
-@keyframes cue { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(14px); } }
 
 /* ---------------------------------------------------------------- sections */
 
