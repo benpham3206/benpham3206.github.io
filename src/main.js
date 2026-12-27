@@ -2,7 +2,7 @@ import "./style.css";
 import { calm } from "./calm.js";
 import { createPace, stepFor, STEPS } from "./pace.js";
 import { initLiquidGlass } from "./ui/liquid.js";
-import { initClock, initReveal, initSheenAndTilt, initDock, initNav, createBubble, spawnZ } from "./ui/ui.js";
+import { initClock, initReveal, initHint, initSheenAndTilt, initDock, initNav, createBubble, spawnZ } from "./ui/ui.js";
 import { initKeyboard } from "./widgets/keyboard.js";
 import { initStems } from "./widgets/stems.js";
 import { initTouchbar, initBeach, initTerm, initScanner, whileSeen } from "./widgets/tiles.js";
@@ -38,6 +38,7 @@ const bubble = createBubble(() => dew?.bubbleAnchor() ?? centre());
 requestAnimationFrame(() => setTimeout(initLiquidGlass)); // the glass bends once the page is there; until then it only blurs
 initClock();
 initReveal();
+initHint();
 initSheenAndTilt();
 initDock();
 initNav();

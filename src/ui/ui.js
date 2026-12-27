@@ -42,6 +42,22 @@ export function initReveal() {
   }
 }
 
+// Dew's hint shows once it is clear of the dock. On a short phone it would lie half under it.
+export function initHint() {
+  const hint = document.querySelector(".stage-hint");
+  const dock = document.querySelector(".dock");
+  hint.classList.add("wait");
+  const io = new IntersectionObserver(
+    ([e]) => {
+      if (!e.isIntersecting) return;
+      hint.classList.remove("wait");
+      io.disconnect();
+    },
+    { rootMargin: `0px 0px -${dock.offsetHeight + 18}px 0px`, threshold: 1 }
+  );
+  io.observe(hint);
+}
+
 export function initSheenAndTilt() {
   for (const el of document.querySelectorAll(".glass, .liquid")) {
     el.addEventListener("pointermove", (e) => {
