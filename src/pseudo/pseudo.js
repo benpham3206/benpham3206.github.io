@@ -23,9 +23,9 @@ export function initPseudo(can) {
       const on = step[0] === "party" ? can.isParty() : step[0] === "frost" ? can.isFrosted() : false;
       const [what, detail, seconds] = other && on === step[1] ? other : step;
       if (what === "wait") await wait(detail);
-      else can[what](detail);
-      // A party with an end always ends, even when another button was pressed meanwhile.
-      if (seconds) { await wait(seconds); can.party(false); }
+      else can[what](detail, seconds);
+      // The party ends by itself, even when another button was pressed meanwhile. The next step comes after it.
+      if (seconds) await wait(seconds);
     }
   }
 

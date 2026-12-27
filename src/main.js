@@ -53,8 +53,13 @@ const tiles = [
 ];
 
 let party = false;
-function setParty(on) {
+let partyEnd;
+// `seconds` ends it by itself. Every new word on the party forgets the end of the one before, so none cuts a later one short.
+function setParty(on, seconds) {
+  clearTimeout(partyEnd);
   if (on && state3D === "missing") return sorry(); // the party is Dew's and the world's, so without them there is none to light a button for
+  if (seconds) partyEnd = setTimeout(() => setParty(false), seconds * 1000);
+  if (on === party) return;
   party = on;
   document.body.classList.toggle("party", on);
   document.getElementById("party").classList.toggle("active", on);
@@ -70,7 +75,7 @@ initPseudo({
   say: (words, ms = 2600) => (dew ?? bubble).say(words, ms),
   frost: (on) => withDew(() => { if (on !== frosted) dew.togglePhase(); }),
   isFrosted: () => frosted,
-  party: (on) => { if (on !== party) setParty(on); },
+  party: setParty,
   isParty: () => party,
 });
 
