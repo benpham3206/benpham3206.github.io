@@ -55,7 +55,7 @@ What to keep in mind when you add something:
 - With reduced motion everything stands still and nothing is drawn until something changes. `calm` in `src/calm.js` says so. What a visitor sets going must come to rest: `busy` in `scene.js` and `dew.js` says when.
 - The browser may take the graphics memory back at any moment. During the start Dew then comes later, once it is given back.
 
-## Pseudocode
+## Pseudo
 
 The last button in the dock opens the sentence behind each dock button and menu link. Change one, and the button does what it now says. A step the site cannot do shows as "Not built yet". Changes last until the page is reloaded.
 

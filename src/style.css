@@ -259,8 +259,8 @@ main { position: relative; z-index: 2; }
 }
 .stage-hint.wait { opacity: 0; animation: none; }
 .stage-hint .k { color: var(--ink); }
-.touch { display: none; }
-@media (pointer: coarse) { .mouse { display: none; } .touch { display: inline; } }
+.stage-hint .touch { display: none; }
+@media (pointer: coarse) { .stage-hint .mouse { display: none; } .stage-hint .touch { display: inline; } }
 @keyframes fade-up { from { opacity: 0; transform: translateY(14px); } }
 
 /* ---------------------------------------------------------------- sections */
