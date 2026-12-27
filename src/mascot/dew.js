@@ -754,8 +754,18 @@ function radialTex(stops) {
   for (const [o, col] of stops) grd.addColorStop(o, col);
   g.fillStyle = grd;
   g.fillRect(0, 0, 128, 128);
-  const tex = new THREE.CanvasTexture(c);
+  // Safari scatters each color of a faint gradient by itself, which showed as red and green specks on Dew. So only how
+  // strong it is comes from the gradient, and its color is the one of the middle.
+  const { data } = g.getImageData(0, 0, 128, 128);
+  const middle = (64 * 128 + 64) * 4;
+  const [red, green, blue] = data.slice(middle, middle + 3);
+  for (let i = 0; i < data.length; i += 4) data.set([red, green, blue], i);
+  const tex = new THREE.DataTexture(data, 128, 128);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
   return tex;
 }
 
