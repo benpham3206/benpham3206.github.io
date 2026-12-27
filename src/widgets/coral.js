@@ -66,6 +66,10 @@ export function initCoral() {
     }
   }
 
+  // On a phone the link and the form fill the whole width, so the reef grows above them.
+  const link = c.parentElement.querySelector(".lab__link");
+  const foot = () => (c.clientWidth < 560 ? (c.clientHeight - link.offsetTop + 8) * dpr : 0);
+
   // measure the reef with unit steps, then scale and place it to fill the panel
   function fit(sample) {
     let minX = 0, maxX = 0, minY = 0, maxY = 0;
@@ -76,11 +80,12 @@ export function initCoral() {
         if (ny < minY) minY = ny; if (ny > maxY) maxY = ny;
       }, unit);
     }
-    const L = Math.min((W * 0.9) / (maxX - minX || 1), (H * 0.86) / (maxY - minY || 1));
+    const room = H - foot();
+    const L = Math.min((W * 0.9) / (maxX - minX || 1), (room * 0.86) / (maxY - minY || 1));
     geo.L = L;
     geo.a = -Math.PI / 2;
     geo.x = W / 2 - ((minX + maxX) / 2) * L;
-    geo.y = H * 0.94 - maxY * L;
+    geo.y = room * (foot() ? 0.98 : 0.94) - maxY * L;
   }
 
   function restart() {
