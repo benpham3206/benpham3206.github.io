@@ -137,7 +137,7 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
   core.renderOrder = 10;
   outer.add(core);
   const coreLight = new THREE.PointLight(MOODS.idle, 0.4, 4, 1.5);
-  outer.add(coreLight);
+  scene.add(coreLight); // beside Dew, not in it: a light that comes and goes makes every glass shader start over
 
   // ------------------------------------------------------------------ halo ring behind Dew in the hero
   const haloMat = world.glass({ roughness: 0.06, iridescence: 0.6, thickness: 0.8 });
@@ -635,6 +635,7 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
     outer.matrix.copy(M);
     outer.matrixWorldNeedsUpdate = true;
     outer.visible = S.form > 0.01;
+    coreLight.position.copy(center);
     coreLight.intensity = 0.4 * S.form;
 
     // halo

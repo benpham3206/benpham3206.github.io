@@ -131,8 +131,7 @@ export function createBubble(getAnchor) {
     const a = getAnchor();
     const x = Math.max(w / 2 + 10, Math.min(innerWidth - w / 2 - 10, a.x));
     const y = Math.max(h + 76, a.y);
-    el.style.left = `${x}px`;
-    el.style.top = `${y}px`;
+    el.style.translate = `${x}px ${y}px`; // unlike left and top, this moves it without laying out the page
     if (performance.now() < hideAt && a.visible) return;
     el.classList.remove("show");
     // It follows Dew until it has faded.

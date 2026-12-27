@@ -30,7 +30,7 @@ export function createFinish(renderer) {
 
   return {
     lens,
-    materials: [bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial],
+    glow: [bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial],
     bloom,
     // `glow` stays the same size on the screen however sharp the scene is drawn, so the light looks the same.
     setSize(viewW, viewH, glow) {

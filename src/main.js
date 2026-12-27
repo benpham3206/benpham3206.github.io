@@ -27,7 +27,7 @@ const withDew = (act) => { if (dew) act(); else soon?.push(act); };
 const centre = () => ({ x: innerWidth / 2, y: innerHeight * 0.6, visible: true });
 const bubble = createBubble(() => dew?.bubbleAnchor() ?? centre());
 
-initLiquidGlass();
+requestAnimationFrame(() => setTimeout(initLiquidGlass)); // the glass bends once the page is there; until then it only blurs
 initClock();
 initReveal();
 initSheenAndTilt();
@@ -142,6 +142,7 @@ async function wakeDew() {
   try {
     const [{ createWorld }, { createDew }] = await Promise.all([import("./bg/scene.js"), import("./mascot/dew.js")]);
     world = createWorld(bg, palette);
+    await world.nextTask();
     const made = createDew(world, {
       onSay: (text, ms) => bubble.say(text, ms),
       onPulse: (v) => world.pulse(v),
@@ -151,6 +152,7 @@ async function wakeDew() {
         document.getElementById("frost")?.classList.toggle("active", on);
       },
     });
+    await world.nextTask();
     const ms = await world.warmUp((t, dt) => made.update(t, dt));
     // Even the lightest pictures would come too late to touch, so the painted sky is the better page.
     if (!full && ms * STEPS.at(-1).cost > 100) throw new Error(`one picture takes ${Math.round(ms)} ms`);

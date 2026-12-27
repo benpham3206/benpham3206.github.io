@@ -30,7 +30,6 @@ export function createWorld(canvas, palette) {
     room.dispose();
     painter.dispose();
   }
-  drawRoom();
   canvas.addEventListener("webglcontextrestored", drawRoom);
   scene.environmentIntensity = 0.9;
 
@@ -53,8 +52,9 @@ export function createWorld(canvas, palette) {
   const skyPainter = new FullScreenQuad(
     new THREE.ShaderMaterial({ uniforms: auroraUniforms, vertexShader: flat, fragmentShader: auroraFrag, depthWrite: false, depthTest: false })
   );
+  const whole = new THREE.PlaneGeometry(2, 2).deleteAttribute("normal"); // as three's own full screen passes, so warmUp prepares the same shaders
   const aurora = new THREE.Mesh(
-    new THREE.PlaneGeometry(2, 2),
+    whole,
     new THREE.ShaderMaterial({
       uniforms: { tSky: { value: sky.texture } },
       vertexShader: flat,
@@ -273,13 +273,21 @@ export function createWorld(canvas, palette) {
   // world units per CSS px at depth zPlane
   const worldPerPx = (zPlane = 0) => (worldH * (CAM_Z - zPlane)) / CAM_Z / viewH;
 
-  // Prepares every shader without holding up the page, then draws a few pictures nobody sees yet and times the quickest.
+  // Prepares everything in short turns, so a tap in between is answered. Then it draws a few pictures nobody sees yet and times the quickest.
   async function warmUp(beforeRender) {
     resize();
-    const passes = new THREE.Scene();
-    for (const m of [skyPainter.material, ...finish.materials]) passes.add(new THREE.Mesh(aurora.geometry, m));
-    renderer.setRenderTarget(drawn);
-    await Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(passes, camera)]);
+    drawRoom();
+    await nextTask();
+    const prepare = (target, what) => {
+      renderer.setRenderTarget(target);
+      return renderer.compileAsync(what, camera);
+    };
+    const quads = (materials) => new THREE.Scene().add(...materials.map((m) => new THREE.Mesh(whole, m)));
+    await Promise.all([
+      prepare(drawn, scene),
+      prepare(drawn, quads([skyPainter.material, ...finish.glow])),
+      prepare(null, quads([finish.lens])),
+    ]);
     const gl = renderer.getContext();
     let quickest = Infinity;
     for (let i = 0; i < 4; i++) {
@@ -308,6 +316,7 @@ export function createWorld(canvas, palette) {
     get viewW() { return viewW; },
     get viewH() { return viewH; },
     update,
+    nextTask,
     pulse: (v = 1) => (boop = Math.min(1.5, boop + v)),
     setParty: (on) => (partyTarget = on ? 1 : 0),
   };

@@ -69,7 +69,7 @@ function displacementMap(w, h, r, bezel) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
-  const g = c.getContext("2d");
+  const g = c.getContext("2d", { willReadFrequently: true }); // made and read here, so it never waits for the graphics chip
   const img = g.createImageData(w, h);
   const hw = w / 2, hh = h / 2;
   const sdf = (x, y) => {
