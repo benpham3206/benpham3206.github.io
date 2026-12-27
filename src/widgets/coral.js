@@ -1,3 +1,5 @@
+import { calm } from "../calm.js";
+
 // 3n + 1 coral. Every number's path home to 1 is drawn starting from 1: turn
 // one way on an even step and the other way on an odd one. Shared paths
 // overlap into a bright trunk. The cursor bends the turning angles; a number
@@ -146,7 +148,8 @@ export function initCoral() {
     }
     if (dirty) restart();
     else if (still && !queue.length) return;
-    drawBatch(140);
+    drawBatch(calm.matches ? queue.length : 140); // with reduced motion the reef is there at once
+    if (calm.matches) trace.t = 1;
     still = trace.t >= 1;
 
     g.globalCompositeOperation = "source-over";

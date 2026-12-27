@@ -1,6 +1,8 @@
 // Page chrome: clock, reveal-on-scroll, cursor-tracked specular sheen and tilt,
 // dock magnification, nav highlighting and Dew's speech bubble.
 
+import { calm } from "../calm.js";
+
 export function initClock() {
   const clock = document.getElementById("clock");
   const daypart = document.getElementById("daypart");
@@ -59,6 +61,7 @@ export function initSheenAndTilt() {
   for (const el of document.querySelectorAll(".tilt")) {
     let raf = 0;
     el.addEventListener("pointermove", (e) => {
+      if (calm.matches) return;
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const r = el.getBoundingClientRect();

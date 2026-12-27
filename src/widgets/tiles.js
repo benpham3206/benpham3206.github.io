@@ -1,11 +1,27 @@
-// Draws a tile only while it is on the screen or about to be.
-export function whileSeen(id, draw) {
+import { calm } from "../calm.js";
+
+const ANSWER = 2; // seconds that a still tile moves after a visitor touched it
+
+// Draws a tile only while it is on the screen or about to be. With reduced motion it draws one finished picture when it comes
+// into view, and moves only after the visitor touched it, or while `playing` says that they started something in it.
+export function whileSeen(id, draw, playing = () => false) {
   const el = document.getElementById(id);
   if (!el || !draw) return () => {};
   let seen = false;
-  new IntersectionObserver((entries) => (seen = entries.at(-1).isIntersecting), { rootMargin: "25% 0px" }).observe(el);
+  let due = true; // a still tile owes one picture
+  let touched = -ANSWER;
+  new IntersectionObserver((entries) => {
+    seen = entries.at(-1).isIntersecting;
+    due = true;
+  }, { rootMargin: "25% 0px" }).observe(el);
+  new ResizeObserver(() => (due = true)).observe(el);
+  calm.addEventListener("change", () => (due = true));
+  const area = el.closest(".lab") ?? el;
+  for (const what of ["pointermove", "pointerdown", "click", "submit"]) area.addEventListener(what, () => (touched = performance.now() / 1000), { passive: true });
   return (t, dt) => {
-    if (seen) draw(t, dt);
+    if (!seen || (calm.matches && !due && t - touched > ANSWER && !playing())) return;
+    due = false;
+    draw(t, dt);
   };
 }
 
@@ -161,15 +177,21 @@ export function initTerm() {
   let line = 0, ch = 0, wait = 0, last = 0;
   const done = [];
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const MARKS = { ok: ' <span class="ok">✓</span>', warn: ' <span class="warn">⚠</span>', "": "" };
+  const finished = ([prompt, text, tag]) => `<span class="dim">${prompt}</span>${esc(text)}${MARKS[tag]}`;
   return function draw(t) {
     const dt = t - last;
     last = t;
+    // Nothing is typed letter by letter with reduced motion: the last lines are there.
+    if (calm.matches) {
+      el.innerHTML = `<div>${LOG.slice(-7).map(finished).join("<br>")}</div>`;
+      return;
+    }
     if ((wait -= dt) > 0) return;
-    const [prompt, text, tag] = LOG[line];
+    const [prompt, text] = LOG[line];
     ch += (prompt ? 120 : 240) * Math.min(0.05, dt); // letters each second, whatever the picture rate
     if (ch >= text.length) {
-      const mark = tag === "ok" ? ' <span class="ok">✓</span>' : tag === "warn" ? ' <span class="warn">⚠</span>' : "";
-      done.push(`<span class="dim">${prompt}</span>${esc(text)}${mark}`);
+      done.push(finished(LOG[line]));
       line++;
       ch = 0;
       wait = 0.35;

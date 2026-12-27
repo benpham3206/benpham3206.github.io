@@ -199,5 +199,5 @@ export function initStems() {
       g.stroke();
     }
   }
-  return { draw };
+  return { draw, playing: () => playing };
 }

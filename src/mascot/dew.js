@@ -11,6 +11,7 @@
 // All input is read from window events and hit-tested against the orb's screen
 // circle, so the page underneath keeps working.
 import * as THREE from "three";
+import { calm } from "../calm.js";
 
 const MOODS = {
   idle: new THREE.Color("#8fdcff"),
@@ -233,7 +234,7 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
     const mode = window.scrollY < H * 0.45 ? "hero" : "companion";
     if (mode !== S.mode) {
       S.mode = mode;
-      if (S.state === "idle" || S.state === "sleep") setState("glide");
+      if (!calm.matches && (S.state === "idle" || S.state === "sleep")) setState("glide");
     }
     const stage = document.querySelector(".hero__stage");
     if (S.mode === "hero" && stage) {
@@ -274,7 +275,7 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
     S.pointer.set(e.clientX, e.clientY);
     wake();
     const over = overDew(e.clientX, e.clientY) && !blockedByUI(e.target);
-    if (over && !S.hover) {
+    if (over && !S.hover && !calm.matches) {
       impulse(dirAt(e.clientX, e.clientY), 0.35);
       if (S.state === "idle" && Math.random() < 0.3) say(pick(HOVER), 1500);
     }
@@ -322,7 +323,7 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
   window.addEventListener("keydown", (e) => {
     wake();
     if (e.target.closest?.("input, textarea")) return;
-    if (S.form > 0.9) impulse(new THREE.Vector3(Math.random() - 0.5, 0.7, 0.5).normalize(), 0.12);
+    if (S.form > 0.9 && !calm.matches) impulse(new THREE.Vector3(Math.random() - 0.5, 0.7, 0.5).normalize(), 0.12);
     if (e.key.length !== 1) return;
     typed = (typed + e.key.toLowerCase()).slice(-12);
     if (/(^|\W)(hi|hey|hello|yo)$/.test(typed)) { greet(); typed = ""; }
@@ -361,7 +362,7 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
   function greet() {
     setMood("love", 2.6);
     S.squashV = -10;
-    S.spin = Math.PI * 2;
+    if (!calm.matches) S.spin = Math.PI * 2;
     burst(14);
     say(pick(["hi!! 👋", "hello hello", "oh hi there", "hey! i'm dew"]), 2000);
   }
@@ -414,7 +415,7 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
     computeHome();
     S.pos.copy(S.home);
     S.R = S.Rtarget;
-    if (world.calm) {
+    if (calm.matches) {
       S.form = 1;
       setState("idle");
       S.greeted = true;
@@ -447,7 +448,8 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
 
   function update(now, dt) {
     dt = Math.min(dt, 1 / 30);
-    const t = world.calm ? 0 : now; // idle swaying stands still for a visitor who asked for less motion
+    const still = calm.matches;
+    const t = still ? 0 : now;
     S.stateT += dt;
     const stage = computeHome();
     S.R += (S.Rtarget - S.R) * (1 - Math.pow(0.02, dt));
@@ -459,7 +461,7 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
     if (S.moodT > 0 && (S.moodT -= dt) <= 0) S.mood = "idle";
 
     const idleFor = (performance.now() - S.lastInput) / 1000;
-    if (S.state === "idle" && idleFor > 25 && !S.party) {
+    if (S.state === "idle" && idleFor > 25 && !S.party && !still) {
       setState("sleep");
       S.frostTarget = 1;
       U.uFrostDir.value.set(0.2, 1, 0.3).normalize();
@@ -473,7 +475,8 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
       case "idle":
       case "sleep": {
         const d = S.home.clone().sub(S.pos);
-        if (d.length() > 4) setState("glide");
+        if (still) { S.pos.copy(S.home); S.R = S.Rtarget; }
+        else if (d.length() > 4) setState("glide");
         else S.pos.lerp(S.home, 1 - Math.pow(0.001, dt));
         break;
       }
@@ -582,13 +585,14 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
       THREE.MathUtils.clamp((S.pointer.y - S.pos.y) / 450, -1, 1)
     );
     if (S.state === "sleep") lookT.set(0, 0.5);
+    if (still) lookT.set(0, 0);
     if (S.state === "drag" || S.state === "fall") lookT.set(THREE.MathUtils.clamp(S.vel.x / 1500, -1, 1), THREE.MathUtils.clamp(S.vel.y / 1500, -1, 1));
     S.look.lerp(lookT, 1 - Math.pow(0.0005, dt));
     S.spin *= Math.pow(0.02, dt);
     face.rotation.set(S.look.y * 0.5, S.look.x * 0.7 + S.spin, -S.look.x * 0.08);
 
     // blink + expressions
-    if ((S.nextBlink -= dt) <= 0) { S.blink = 1; S.nextBlink = Math.random() < 0.2 ? 0.2 : 2 + Math.random() * 4; }
+    if (!still && (S.nextBlink -= dt) <= 0) { S.blink = 1; S.nextBlink = Math.random() < 0.2 ? 0.2 : 2 + Math.random() * 4; }
     S.blink = Math.max(0, S.blink - dt * 7);
     const happy = S.mood === "happy" || S.mood === "love" || (S.hover && S.state !== "drag");
     let eyeY = 1 - Math.sin(S.blink * Math.PI) * 0.92;
@@ -602,7 +606,7 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
     eyeMat.opacity = THREE.MathUtils.lerp(0.94, 0.55, S.frost);
     glintMat.opacity = 1 - S.frost * 0.6;
     const blushT = S.hover || S.mood === "love" ? 1 : 0;
-    for (const b of blush) b.scale.lerp(tmpV.set(blushT, blushT * 0.45, blushT * 0.3), 1 - Math.pow(0.005, dt));
+    for (const b of blush) b.scale.lerp(tmpV.set(blushT, blushT * 0.45, blushT * 0.3), still ? 1 : 1 - Math.pow(0.005, dt));
 
     // mood color in the core, the caustic and the light
     if (S.party) moodCol.setHSL((t * 0.4) % 1, 0.9, 0.62);
@@ -699,7 +703,7 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
     sparks.instanceMatrix.needsUpdate = true;
 
     if (S.state === "sleep" && Math.floor(now * 0.8) !== Math.floor((now - dt) * 0.8)) onZ?.(S.pos.x + S.R * 0.6, S.pos.y - S.R * 0.9, S.R);
-    if (S.party && S.state === "idle" && Math.random() < dt * 1.2) { S.squashV = -10; burst(6); impulse(new THREE.Vector3(Math.random() - 0.5, 1, 0.5).normalize(), 0.7); }
+    if (S.party && !still && S.state === "idle" && Math.random() < dt * 1.2) { S.squashV = -10; burst(6); impulse(new THREE.Vector3(Math.random() - 0.5, 1, 0.5).normalize(), 0.7); }
   }
 
   intro();
@@ -721,14 +725,20 @@ export function createDew(world, { onSay, onPulse, onZ, onPhase } = {}) {
     },
     togglePhase: () => togglePhase(new THREE.Vector3(0, 1, 0.3).normalize()),
     get moving() { return S.state !== "idle" && S.state !== "sleep"; },
+    // Has something not come to rest yet that a visitor set going?
+    get busy() {
+      return this.moving || Math.abs(S.squash) > 0.02 || Math.abs(S.squashV) > 0.2 || Math.abs(S.spin) > 0.01 || S.blink > 0 ||
+        Math.abs(S.frostTarget - S.frost) > 0.005 || Math.abs(S.Rtarget - S.R) > 0.5 || S.look.length() > 0.01 || S.moodT > 0 ||
+        spark.some((s) => s.life > 0) || U.uImp.value.some((v, i) => U.uImpAmp.value[i] > 0 && v.w < 2.5);
+    },
     get frosted() { return S.userFrost; },
     setParty(on) {
       S.party = on;
-      if (on) { burst(50); S.squashV = -12; S.spin = Math.PI * 4; say("PARTY MODE 🎉", 1800); wake(); }
+      if (on) { burst(50); S.squashV = -12; if (!calm.matches) S.spin = Math.PI * 4; say("PARTY MODE 🎉", 1800); wake(); }
       else say("ok, back to work.", 1400);
     },
     nudge(amp = 0.15) {
-      if (S.form > 0.9) impulse(new THREE.Vector3(Math.random() - 0.5, 0.6, 0.6).normalize(), amp);
+      if (S.form > 0.9 && !(calm.matches && amp < 1)) impulse(new THREE.Vector3(Math.random() - 0.5, 0.6, 0.6).normalize(), amp);
     },
     say,
   };

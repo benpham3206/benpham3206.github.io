@@ -663,6 +663,7 @@ body.party .brand-dot { animation-duration: 0.6s; }
   .lab__ctrl output { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  * { animation-duration: 0.001s !important; transition-duration: 0.001s !important; }
+  /* Once, because an endless animation of a thousandth of a second shows a different moment in every picture. */
+  *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; transition-delay: 0s !important; }
   html { scroll-behavior: auto; }
 }

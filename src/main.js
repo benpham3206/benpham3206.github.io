@@ -1,4 +1,5 @@
 import "./style.css";
+import { calm } from "./calm.js";
 import { createPace, stepFor, STEPS } from "./pace.js";
 import { initLiquidGlass } from "./ui/liquid.js";
 import { initClock, initReveal, initSheenAndTilt, initDock, initNav, createBubble, spawnZ } from "./ui/ui.js";
@@ -34,8 +35,9 @@ initSheenAndTilt();
 initDock();
 initNav();
 initKeyboard({ onKey: () => dew?.nudge(0.1) });
+const stems = initStems();
 const tiles = [
-  whileSeen("stems", initStems()?.draw),
+  whileSeen("stems", stems?.draw, stems?.playing),
   whileSeen("touchbar", initTouchbar()),
   whileSeen("beach", initBeach()),
   whileSeen("term", initTerm()),
@@ -53,7 +55,7 @@ function setParty(on) {
 
 // What the dock and the menu can do. src/pseudo/site.txt says which button does what, in plain words.
 initPseudo({
-  go: (id) => document.getElementById(id).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }),
+  go: (id) => document.getElementById(id).scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" }),
   open: (address) => window.open(address, "_blank", "noopener"),
   call: () => withDew(() => dew.summon()),
   boop: () => withDew(() => dew.nudge(1.2)),
@@ -107,8 +109,11 @@ function setStep(step) {
 const bg = document.getElementById("bg");
 let box = "";
 let scrolled = -1e9;
-window.addEventListener("scroll", () => (scrolled = performance.now()), { passive: true });
-const forget = () => pace.rest(performance.now());
+let fresh = true; // the page changed, so a still world owes one picture
+window.addEventListener("scroll", () => { scrolled = performance.now(); fresh = true; }, { passive: true });
+const forget = () => { pace.rest(performance.now()); fresh = true; };
+calm.addEventListener("change", forget);
+bg.addEventListener("webglcontextrestored", forget);
 document.addEventListener("visibilitychange", forget);
 window.addEventListener("pageshow", forget);
 window.addEventListener("resize", () => {
@@ -122,14 +127,18 @@ let last = performance.now();
 let reported = false;
 function frame(now) {
   requestAnimationFrame(frame);
-  if (!pace.due(now, now - scrolled < 200 || dew?.moving)) return;
+  bubble.update();
+  const still = calm.matches && !fresh && !dew?.busy && !world?.busy;
+  if (still) pace.rest(now); // nothing is drawn, which says nothing about how fast it is
+  else if (!pace.due(now, now - scrolled < 200 || dew?.moving)) return;
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   const t = now / 1000;
   try {
-    bubble.update();
     for (const draw of tiles) draw(t, dt);
-    if (dew) world.update(t, dt, (tt, ddt) => dew.update(tt, ddt));
+    if (!dew || still) return;
+    fresh = false;
+    world.update(t, dt, (tt, ddt) => dew.update(tt, ddt));
   } catch (err) {
     // keep animating; report the first failure only
     if (!reported) { reported = true; console.error(err); window.__frameError = String(err?.stack || err); }
@@ -161,6 +170,7 @@ async function wakeDew() {
     pace = createPace({ first, hold: full, onStep: setStep });
     pace.rest(performance.now());
     dew = made;
+    fresh = true;
     if (import.meta.env.DEV) window.__dew = dew;
     document.documentElement.classList.add("has-world");
     const kept = soon;

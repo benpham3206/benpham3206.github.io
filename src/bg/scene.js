@@ -7,6 +7,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { createFinish } from "./finish.js";
 import { STEPS } from "../pace.js";
+import { calm } from "../calm.js";
 import auroraFrag from "./aurora.frag.glsl?raw";
 
 const FOV = 35;
@@ -199,20 +200,20 @@ export function createWorld(canvas, palette) {
     }
   }
 
-  // For a visitor who asked for less motion the world stands still, and only what they do moves it.
-  const less = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // Where the palette stops: at a full turn, or a quarter turn further while a party stands still.
+  const hueAtRest = () => (partyTarget ? Math.PI / 2 : Math.round(hue / (Math.PI * 2)) * Math.PI * 2);
 
   function update(now, dt, beforeRender) {
     if (stale) resize();
-    const calm = less.matches;
-    const t = calm ? 0 : now;
-    if (calm) mouse.set(0.5, 0.5);
+    const still = calm.matches;
+    const t = still ? 0 : now;
+    if (still) mouse.set(0.5, 0.5);
     mouseSmooth.lerp(mouse, 1 - Math.pow(0.001, dt));
     party += (partyTarget - party) * (1 - Math.pow(0.02, dt));
     boop *= Math.pow(0.08, dt);
     // party spins the palette; afterwards it eases back to the nearest full turn
-    if (partyTarget) hue += dt * 1.6;
-    else hue += (Math.round(hue / (Math.PI * 2)) * Math.PI * 2 - hue) * (1 - Math.pow(0.05, dt));
+    if (partyTarget && !still) hue += dt * 1.6;
+    else hue += (hueAtRest() - hue) * (1 - Math.pow(0.05, dt));
 
     const scrollWorld = (scrollY / viewH) * worldH * PARALLAX;
     camera.position.y = -scrollWorld;
@@ -229,7 +230,7 @@ export function createWorld(canvas, palette) {
         it.base.y + bob + pageY + (mouseSmooth.y - 0.5) * (it.base.z + 3) * 0.08,
         it.base.z
       );
-      const k = calm ? 0 : 1 + party * 3;
+      const k = still ? 0 : 1 + party * 3;
       m.rotation.x += it.spin.x * dt * k;
       m.rotation.y += it.spin.y * dt * k;
       m.rotation.z += it.spin.z * dt * k;
@@ -312,7 +313,8 @@ export function createWorld(canvas, palette) {
     glass,
     screenToWorld,
     worldPerPx,
-    get calm() { return less.matches; },
+    // Has something not come to rest yet that a visitor set going?
+    get busy() { return stale || boop > 0.01 || Math.abs(party - partyTarget) > 0.01 || Math.abs(hueAtRest() - hue) > 0.01; },
     get viewW() { return viewW; },
     get viewH() { return viewH; },
     update,
