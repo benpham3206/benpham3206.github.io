@@ -155,41 +155,52 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Brings the 3D world after the page has been drawn, because it is by far the largest part of the site.
+let made;
+async function buildDew() {
+  const [{ createWorld }, { createDew }] = await Promise.all([import("./bg/scene.js"), import("./mascot/dew.js")]);
+  world = createWorld(bg, palette);
+  await world.nextTask();
+  made = createDew(world, {
+    onSay: (text, ms) => bubble.say(text, ms),
+    onPulse: (v) => world.pulse(v),
+    onZ: spawnZ,
+    onPhase: (on) => {
+      frosted = on;
+      document.getElementById("frost")?.classList.toggle("active", on);
+    },
+  });
+  await world.nextTask();
+}
+
+function show3D(there) {
+  document.documentElement.classList.toggle("has-world", there);
+  document.documentElement.classList.toggle("no-world", !there);
+}
+
 async function wakeDew() {
   try {
-    const [{ createWorld }, { createDew }] = await Promise.all([import("./bg/scene.js"), import("./mascot/dew.js")]);
-    world = createWorld(bg, palette);
-    await world.nextTask();
-    const made = createDew(world, {
-      onSay: (text, ms) => bubble.say(text, ms),
-      onPulse: (v) => world.pulse(v),
-      onZ: spawnZ,
-      onPhase: (on) => {
-        frosted = on;
-        document.getElementById("frost")?.classList.toggle("active", on);
-      },
-    });
-    await world.nextTask();
+    if (!made) await buildDew();
     const ms = await world.warmUp((t, dt) => made.update(t, dt));
     // Even the lightest pictures would come too late to touch, so the painted sky is the better page.
     if (!full && ms > 250) throw new Error(`one picture takes ${Math.round(ms)} ms`);
     const first = full ? 0 : stepFor(ms);
     setStep(STEPS[first]);
     pace = createPace({ first, hold: full, onStep: setStep });
-    pace.rest(performance.now());
+    forget();
     dew = made;
-    fresh = true;
     if (import.meta.env.DEV) window.__dew = dew;
-    document.documentElement.classList.add("has-world");
     state3D = "here";
+    show3D(true);
     kept.splice(0).forEach((act) => act());
   } catch (err) {
     // No WebGL, or the file did not arrive: the page stays whole, and a press on one of Dew's buttons says why nothing moves.
     console.warn("Dew could not start.", err);
-    document.documentElement.classList.add("no-world");
     state3D = "missing";
+    show3D(false);
     if (kept.splice(0).length) sorry();
     if (party) setParty(false); // an early press is taken back, and the page has said why
+    bg.addEventListener("webglcontextrestored", wakeDew, { once: true }); // the graphics memory is back, so Dew comes after all
   }
 }
+bg.addEventListener("webglcontextlost", (e) => e.preventDefault()); // without this the browser never gives the memory back
 requestAnimationFrame(() => setTimeout(wakeDew));

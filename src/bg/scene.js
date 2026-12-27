@@ -274,8 +274,15 @@ export function createWorld(canvas, palette) {
   // world units per CSS px at depth zPlane
   const worldPerPx = (zPlane = 0) => (worldH * (CAM_Z - zPlane)) / CAM_Z / viewH;
 
+  // The browser can take the graphics memory back at any moment. What was prepared is gone then, so it fails at once instead of
+  // waiting for an answer that never comes, and main.js begins again when the memory is back.
+  function warmUp(beforeRender) {
+    const lost = new Promise((_, fail) => canvas.addEventListener("webglcontextlost", () => fail(new Error("the browser took the graphics memory back")), { once: true }));
+    return Promise.race([prepareAll(beforeRender), lost]);
+  }
+
   // Prepares everything in short turns, so a tap in between is answered. Then it draws a few pictures nobody sees yet and times the quickest.
-  async function warmUp(beforeRender) {
+  async function prepareAll(beforeRender) {
     resize();
     drawRoom();
     await nextTask();
@@ -291,13 +298,15 @@ export function createWorld(canvas, palette) {
     ]);
     const gl = renderer.getContext();
     let quickest = Infinity;
-    for (let i = 0; i < 4; i++) {
+    for (let timed = 0, tries = 0; timed < 4 && tries < 40; tries++) {
       const start = performance.now();
       update(start / 1000, 1 / 60, beforeRender);
       const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       gl.flush();
+      if (!done) { await nextTask(); continue; } // no answer yet, which says nothing about how fast it is
       while (gl.clientWaitSync(done, 0, 0) === gl.TIMEOUT_EXPIRED && performance.now() - start < 400) await nextTask();
       gl.deleteSync(done);
+      timed++;
       quickest = Math.min(quickest, performance.now() - start);
     }
     return quickest;
