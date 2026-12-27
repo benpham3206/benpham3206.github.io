@@ -52,7 +52,8 @@ What to keep in mind when you add something:
 - Setting the size of a canvas empties it. Do it in the same step as the next drawing.
 - The aurora is painted at half size, once for each picture, and the scene and the glass both read that.
 - Lights stay in the scene all the time. One that comes or goes makes every glass shader start over.
-- With reduced motion the world stands still, and only what the visitor does moves it.
+- With reduced motion everything stands still and nothing is drawn until something changes. `calm` in `src/calm.js` says so. What a visitor sets going must come to rest: `busy` in `scene.js` and `dew.js` says when.
+- The browser may take the graphics memory back at any moment. During the start Dew then comes later, once it is given back.
 
 ## Pseudocode
 
