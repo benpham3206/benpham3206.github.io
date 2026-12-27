@@ -87,15 +87,8 @@ window.addEventListener("keydown", (e) => {
   if (kIdx === KONAMI.length) { kIdx = 0; setParty(!party); }
 });
 
-// Dew comments on each section the first time it scrolls into view
-const LINES = {
-  work: "these are ben's builds. poke them, they're alive",
-  robot: "that arm opens doors. i mostly wobble",
-  stems: "press play, then solo the bass",
-  lab: "3n+1. everything goes home to 1… probably",
-  about: "ben made me, too",
-  footer: "type h-i and i'll wave",
-};
+// Dew says how to use a section the first time it scrolls into view
+const LINES = { stems: "press play, then solo the bass" };
 const seen = new Set();
 const sayIO = new IntersectionObserver(
   (entries) => {

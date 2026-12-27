@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ben Pham: intelligent systems, fluid interfaces</title>
-    <meta name="description" content="Ben Pham builds Mac apps, a robot in simulation and small worlds. San Jose, CA." />
+    <meta name="description" content="Ben Pham. Mechanical engineering @ SJSU. Mac apps, a robot arm in simulation, 3n + 1." />
     <meta name="theme-color" content="#07070c" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -47,8 +47,7 @@
             <span class="line"><em>fluid</em> interfaces.</span>
           </h1>
           <p class="hero__sub reveal">
-            I'm <strong>Ben Pham</strong>. I build small Mac apps that feel native, a house robot that so far
-            lives in simulation, and the odd proof sketch about 3n + 1.
+            <strong>Ben Pham</strong>, mechanical engineering @ SJSU.
           </p>
           <div class="hero__ctas reveal">
             <a class="btn btn--primary liquid" data-liquid="22" href="#work">See the work <span>↓</span></a>
@@ -75,19 +74,17 @@
       <!-- WORK -->
       <section id="work" class="section" data-say="work">
         <header class="section__head reveal">
-          <p class="eyebrow">01 · Selected work</p>
-          <h2>Things I'm building <em>now</em></h2>
-          <p class="section__lede">Only what I'm working on. The tiles are alive, so poke at them.</p>
+          <h2>Now</h2>
         </header>
 
         <div class="bento">
           <!-- the robot lamp arm -->
           <article class="tile tile--wide glass tilt reveal" data-hue="18" id="robot" data-say="robot">
             <div class="tile__meta">
-              <span class="tag">Robot in simulation</span>
+              <span class="tag">Python · MuJoCo</span>
               <h3>robot lamp arm</h3>
-              <p>A one‑armed house robot shaped like a big task light: a tall, thin mast on a round base that drives, with an arm that rides up and down it. It has learned to carry a bottle from the floor to a cart. Here it opens my bedroom door, and those moves are still written by hand.</p>
-              <p>It lives in simulation. No real robot exists yet.</p>
+              <p>Robot arm on a driving base. Ref: Open Task Light.</p>
+              <p>Learned: bottle from the floor to a cart. Hand-coded: opening my bedroom door. Simulation only, not built yet.</p>
             </div>
             <video class="film" id="film" src="/src/robot/door.mp4" poster="/src/robot/door.jpg" width="704" height="396" muted loop playsinline preload="none" aria-label="Simulation: the robot reaches past the edge of a door, pushes it open, and folds its arm"></video>
           </article>
@@ -97,7 +94,7 @@
             <div class="tile__meta">
               <span class="tag">macOS · Swift</span>
               <h3>touchbar‑buddies</h3>
-              <p>Clawd and the Codex pet live in your Touch Bar. They sleep, wake when tapped, type while the agents work, and play catch.</p>
+              <p>Clawd + the Codex pet in the Touch Bar. They type while your agents work. Tap one to wake it.</p>
               <a class="tile__link" href="https://github.com/benpham3206/touchbar-buddies" target="_blank" rel="noopener">repo ↗</a>
             </div>
             <canvas class="touchbar" id="touchbar" width="640" height="60"></canvas>
@@ -108,7 +105,7 @@
             <div class="tile__meta">
               <span class="tag">macOS · Swift · Demucs</span>
               <h3>live‑stems</h3>
-              <p>Split any app's audio into vocals, drums, bass and other, live, on the Mac's GPU. This one is a tiny synth; press play, then mute and solo.</p>
+              <p>Live stem splitter for any Mac app: vocals, drums, bass, other. The demo here is a synth. Press play, then mute or solo.</p>
               <a class="tile__link" href="https://github.com/benpham3206/live-stems" target="_blank" rel="noopener">repo ↗</a>
             </div>
             <div class="stems" id="stems"></div>
@@ -119,26 +116,25 @@
             <div class="tile__meta">
               <span class="tag">Web · journal</span>
               <h3>tides</h3>
-              <p>A journal Clawd keeps on the shore. The beach is drawn in text at your local time, and the water follows Monterey's real tide.</p>
-              <a class="tile__link" href="https://benpham3206.github.io/tides/" target="_blank" rel="noopener">visit the shore ↗</a>
+              <p>Clawd's journal. ASCII beach, your local time, Monterey's real tide.</p>
+              <a class="tile__link" href="https://benpham3206.github.io/tides/" target="_blank" rel="noopener">open ↗</a>
             </div>
             <pre class="ascii-beach" id="beach"></pre>
           </article>
         </div>
 
         <ul class="minis">
-          <li class="mini glass tilt reveal"><a href="https://github.com/benpham3206/hey-computer" target="_blank" rel="noopener"><b>hey-computer</b><span>"Hey computer": a local wake word, Grok dictation, computer-use actions and a spoken result.</span><i>Python</i></a></li>
-          <li class="mini glass tilt reveal"><a href="https://github.com/benpham3206/tesla-semi-sim" target="_blank" rel="noopener"><b>tesla-semi-sim</b><span>Couple a trailer, manage the battery, back into the dock. Plays on a phone.</span><i>HTML</i></a></li>
-          <li class="mini glass tilt reveal"><a href="https://github.com/benpham3206/app-workshop" target="_blank" rel="noopener"><b>app-workshop</b><span>A product-neutral Apple app workshop and ecosystem scaffold.</span><i>Python</i></a></li>
+          <li class="mini glass tilt reveal"><a href="https://github.com/benpham3206/hey-computer" target="_blank" rel="noopener"><b>hey-computer</b><span>Wake word, dictation, computer use.</span><i>Python</i></a></li>
+          <li class="mini glass tilt reveal"><a href="https://github.com/benpham3206/tesla-semi-sim" target="_blank" rel="noopener"><b>tesla-semi-sim</b><span>Browser game: couple, drive, dock. Works on a phone.</span><i>HTML</i></a></li>
+          <li class="mini glass tilt reveal"><a href="https://github.com/benpham3206/app-workshop" target="_blank" rel="noopener"><b>app-workshop</b><span>Apple app template.</span><i>Python</i></a></li>
         </ul>
       </section>
 
       <!-- LAB -->
       <section id="lab" class="section" data-say="lab">
         <header class="section__head reveal">
-          <p class="eyebrow">02 · Lab</p>
-          <h2>An atlas of <em>3n + 1</em></h2>
-          <p class="section__lede">Every number I've tried falls back to 1. Here, thousands of them grow from it like coral: turn one way on an even step, the other way on an odd one. Move your cursor to bend the reef, and enter a number to trace its way home.</p>
+          <h2>3n + 1</h2>
+          <p class="section__lede">Thousands of numbers and their paths to 1. Even step: turn one way. Odd step: turn the other. Enter a number to trace it.</p>
         </header>
         <div class="lab glass reveal">
           <canvas id="coral"></canvas>
@@ -155,10 +151,8 @@
       <!-- ABOUT -->
       <section id="about" class="section" data-say="about">
         <div class="about__card glass reveal">
-          <p class="eyebrow">03 · About</p>
-          <h2>I like things that <em>feel</em> right in the hand.</h2>
-          <p>That goes for a menu‑bar app that disappears until you need it, and for a robot arm that gets through a door without touching the wall. Most of my work is on Apple platforms, where the details carry the whole thing, and in simulation, where a robot can try a move before anything is built.</p>
-          <p>I keep my repos honest: plain READMEs, verification before claims, and nothing that phones home.</p>
+          <h2>Ben Pham</h2>
+          <p>Mechanical engineering @ SJSU. San Jose, CA.</p>
           <p class="tools">
             <span>Swift</span><span>TypeScript</span><span>Python</span><span>three.js</span><span>MuJoCo</span><span>Demucs</span><span>Claude Code</span><span>Codex</span>
           </p>
@@ -166,8 +160,7 @@
       </section>
 
       <footer class="footer" data-say="footer">
-        <p class="footer__big">Say <em>hi</em>.</p>
-        <p class="footer__small">Type <kbd>h</kbd><kbd>i</kbd> anywhere and Dew says hi back. Built by hand with three.js and a lot of shaders.</p>
+        <p class="footer__big"><span class="mouse">Type <em>hi</em></span><span class="touch">Boop <em>Dew</em></span></p>
       </footer>
     </main>
 
@@ -188,9 +181,9 @@
     <!-- pseudocode: what each button does, in words a visitor can change -->
     <section class="pseudo glass" id="pseudo" aria-label="Pseudo" hidden>
       <h2>Change what a button does</h2>
-      <p>Try “Start the party for five seconds, then freeze Dew.” It also knows go, open, call, melt, boop, wait and say.</p>
+      <p>Edit a sentence, then press the button. Example: “Start the party for five seconds, then freeze Dew.” Words: go, open, call, freeze, melt, boop, wait, say.</p>
       <ul class="pseudo__list"></ul>
-      <button type="button" class="pseudo__reset" hidden>Put every sentence back</button>
+      <button type="button" class="pseudo__reset" hidden>Reset</button>
     </section>
 
     <!-- mascot speech bubble -->
