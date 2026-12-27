@@ -216,6 +216,8 @@ main { position: relative; z-index: 2; }
 .hero__title .line:first-child {
   background: linear-gradient(180deg, #fff 30%, rgba(255,255,255,.62));
   -webkit-background-clip: text; background-clip: text; color: transparent;
+  /* Letters are painted only inside the line's own box, and the tail of a "y" hangs below it. */
+  padding-bottom: .16em; margin-bottom: -.16em;
 }
 .hero__sub { font-size: clamp(17px, 1.45vw, 20px); color: var(--ink-2); max-width: 560px; margin: 0 0 34px; }
 .hero__sub strong { color: var(--ink); font-weight: 600; }
